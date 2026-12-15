@@ -1,0 +1,25 @@
+name: Feature Request
+description: Propose a post-match coaching or desktop capability for SENTINEL AI
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or coaching goal
+      description: What post-match review or workflow gap does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: checkboxes
+    id: integrity
+    attributes:
+      label: Gameplay integrity check
+      options:
+        - label: This proposal stays strictly post-match and does not inspect game memory, inject hooks, automate input, or display live in-match overlays.
+          required: true

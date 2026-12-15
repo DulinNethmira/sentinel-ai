@@ -1,0 +1,64 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments and secrets
+.venv/
+venv/
+env/
+ENV/
+.env
+.env.*
+!.env.example
+
+# Python tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# Build and packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Local application data and private media
+recordings/
+processed/
+audio/
+thumbnails/
+reports/
+private_reports/
+local_data/
+runtime_data/
+cache/
+voice_cache/
+generated_audio/
+logs/
+*.log
+*.mp4
+*.mkv
+*.mov
+*.avi
+*.wav
+*.mp3
+*.pcm
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+
+# Local IDE and operating-system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini

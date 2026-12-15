@@ -1,0 +1,36 @@
+name: Bug Report
+description: Report a reproducible defect in SENTINEL AI
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the bug clearly without including API keys, logs with secrets, or private gameplay media.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Windows version, Python version, GPU/FFmpeg version
+      placeholder: "Windows 11 24H2, Python 3.12.10, FFmpeg 9.0.2"
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Privacy & security confirmation
+      options:
+        - label: I confirmed this report contains no API keys, private recordings, or personal databases.
+          required: true
