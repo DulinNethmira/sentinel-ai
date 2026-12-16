@@ -7,7 +7,9 @@ import logging
 import shutil
 import subprocess
 import sys
+import threading
 import time
+from collections import deque
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -29,31 +31,41 @@ from sentinel_ai.recording.audio import WasapiLoopbackRecorder
 logger = logging.getLogger("sentinel_ai.recording.recorder")
 
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+_BELOW_NORMAL_PRIORITY = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
+_CAPTURE_FLAGS = _NO_WINDOW | _BELOW_NORMAL_PRIORITY
 
 QUALITY_PRESET_SPECS: dict[QualityPresetName, dict[str, object]] = {
     "performance": {
-        "label": "Performance (6,000 kbps · Lowest Overhead)",
+        "label": "Performance (1080p · 30 FPS · Lowest Overhead)",
         "bitrate_kbps": 6000,
+        "recommended_fps": 30,
         "x264_preset": "veryfast",
-        "hw_preset": "p2",
+        "hw_preset": "p1",
+        "thread_queue_size": 16,
     },
     "balanced": {
-        "label": "Balanced (10,000 kbps · Recommended)",
+        "label": "Balanced (1080p · 60 FPS · Recommended)",
         "bitrate_kbps": 10000,
+        "recommended_fps": 60,
         "x264_preset": "fast",
-        "hw_preset": "p4",
+        "hw_preset": "p3",
+        "thread_queue_size": 24,
     },
     "high": {
-        "label": "High Fidelity (18,000 kbps · Sharp HUD)",
+        "label": "High Quality (1080p · 60 FPS · Sharp HUD)",
         "bitrate_kbps": 18000,
+        "recommended_fps": 60,
         "x264_preset": "medium",
         "hw_preset": "p5",
+        "thread_queue_size": 32,
     },
     "custom": {
         "label": "Custom Bitrate",
         "bitrate_kbps": 12000,
+        "recommended_fps": 60,
         "x264_preset": "fast",
-        "hw_preset": "p4",
+        "hw_preset": "p3",
+        "thread_queue_size": 24,
     },
 }
 
@@ -335,6 +347,10 @@ class LocalRecorder:
         self._active_info: ActiveCaptureInfo | None = None
         self._ffmpeg_bin: str | None = None
         self._loopback = WasapiLoopbackRecorder()
+        self._progress_lock = threading.Lock()
+        self._progress_fields: dict[str, str] = {}
+        self._stderr_tail: deque[str] = deque(maxlen=32)
+        self._capture_error_count = 0
 
     @property
     def is_recording(self) -> bool:
@@ -343,6 +359,52 @@ class LocalRecorder:
     @property
     def active_info(self) -> ActiveCaptureInfo | None:
         return self._active_info
+
+    @property
+    def ffmpeg_pid(self) -> int | None:
+        proc = self._process
+        if proc is not None and proc.poll() is None:
+            return proc.pid
+        return None
+
+    @property
+    def capture_error_count(self) -> int:
+        return self._capture_error_count
+
+    def get_live_progress(self) -> dict[str, str]:
+        """Return a shallow copy of the latest FFmpeg `-progress` telemetry counters."""
+        with self._progress_lock:
+            return dict(self._progress_fields)
+
+    def _start_pipe_drainers(self, proc: subprocess.Popen[bytes]) -> None:
+        def _drain_progress() -> None:
+            if proc.stdout is None:
+                return
+            try:
+                for raw in iter(proc.stdout.readline, b""):
+                    line = raw.decode("utf-8", errors="replace").strip()
+                    if "=" in line:
+                        k, v = line.split("=", maxsplit=1)
+                        with self._progress_lock:
+                            self._progress_fields[k.strip()] = v.strip()
+            except Exception:
+                pass
+
+        def _drain_stderr() -> None:
+            if proc.stderr is None:
+                return
+            try:
+                for raw in iter(proc.stderr.readline, b""):
+                    msg = raw.decode("utf-8", errors="replace").strip()
+                    if msg:
+                        with self._progress_lock:
+                            self._stderr_tail.append(msg)
+                            self._capture_error_count += 1
+            except Exception:
+                pass
+
+        threading.Thread(target=_drain_progress, name="ffmpeg-progress", daemon=True).start()
+        threading.Thread(target=_drain_stderr, name="ffmpeg-stderr", daemon=True).start()
 
     def has_crashed_unexpectedly(self) -> bool:
         """Return True if an active FFmpeg process exited on its own before stop()."""
@@ -396,13 +458,19 @@ class LocalRecorder:
         target_w, target_h = parse_resolution_option(resolution, source)
         encoder = validation.resolved_encoder
 
-        # Candidate backends in fallback order
+        # Candidate backends + zero-copy preference in fallback order
         if source.source_type == "window":
-            candidate_backends = ["gdigrab"]
+            candidate_attempts: list[tuple[str, bool]] = [("gdigrab", False)]
         elif capture_backend != "auto":
-            candidate_backends = [capture_backend]
+            if capture_backend == "ddagrab" and encoder == "h264_nvenc":
+                candidate_attempts = [("ddagrab", True), ("ddagrab", False)]
+            else:
+                candidate_attempts = [(capture_backend, False)]
         else:
-            candidate_backends = ["ddagrab", "gdigrab"]
+            if encoder == "h264_nvenc":
+                candidate_attempts = [("ddagrab", True), ("ddagrab", False), ("gdigrab", False)]
+            else:
+                candidate_attempts = [("ddagrab", False), ("gdigrab", False)]
 
         audio_active = False
         audio_warning: str | None = None
@@ -414,8 +482,13 @@ class LocalRecorder:
                 audio_warning = self._loopback.last_error or "Desktop audio unavailable."
                 logger.warning("Proceeding with video-only capture: %s", audio_warning)
 
+        with self._progress_lock:
+            self._progress_fields.clear()
+            self._stderr_tail.clear()
+            self._capture_error_count = 0
+
         last_err = ""
-        for backend in candidate_backends:
+        for backend, zero_copy in candidate_attempts:
             cmd = self._build_ffmpeg_command(
                 ffmpeg_bin=ffmpeg_bin,
                 backend=backend,
@@ -429,10 +502,12 @@ class LocalRecorder:
                 capture_microphone=capture_microphone,
                 audio_input_device=audio_input_device,
                 output_path=video_part_path,
+                zero_copy=zero_copy,
             )
             logger.info(
-                "Starting FFmpeg capture (%s / %s @ %skbps): %s",
+                "Starting FFmpeg capture (%s zero_copy=%s / %s @ %skbps): %s",
                 backend,
+                zero_copy,
                 encoder,
                 effective_bitrate,
                 output_path.name,
@@ -440,9 +515,9 @@ class LocalRecorder:
             proc = subprocess.Popen(
                 cmd,
                 stdin=subprocess.PIPE,
-                stdout=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                creationflags=_NO_WINDOW,
+                creationflags=_CAPTURE_FLAGS,
             )
             time.sleep(0.45)
             if proc.poll() is None:
@@ -467,11 +542,14 @@ class LocalRecorder:
                 self._process = proc
                 self._active_info = info
                 self._ffmpeg_bin = ffmpeg_bin
+                self._start_pipe_drainers(proc)
                 return info
 
             stderr_bytes = proc.stderr.read() if proc.stderr else b""
             last_err = stderr_bytes.decode("utf-8", errors="replace").strip()[-350:]
-            logger.warning("Capture backend %s exited early: %s", backend, last_err)
+            logger.warning(
+                "Capture backend %s (zero_copy=%s) exited early: %s", backend, zero_copy, last_err
+            )
 
         if audio_active:
             self._loopback.stop()
@@ -513,9 +591,13 @@ class LocalRecorder:
             wav_path = self._loopback.stop()
 
         if not info.video_part_path.is_file() or info.video_part_path.stat().st_size == 0:
-            stderr_tail = ""
-            if proc.stderr is not None:
-                stderr_tail = proc.stderr.read().decode("utf-8", errors="replace")[-300:]
+            with self._progress_lock:
+                stderr_tail = "\n".join(self._stderr_tail)[-300:]
+            if not stderr_tail and proc.stderr is not None:
+                try:
+                    stderr_tail = proc.stderr.read().decode("utf-8", errors="replace")[-300:]
+                except Exception:
+                    pass
             if wav_path:
                 wav_path.unlink(missing_ok=True)
             raise RecordingError(
@@ -542,8 +624,9 @@ class LocalRecorder:
         self._active_info = None
         self._ffmpeg_bin = None
 
-        stderr_tail = ""
-        if proc.stderr is not None:
+        with self._progress_lock:
+            stderr_tail = "\n".join(self._stderr_tail).strip()[-300:]
+        if not stderr_tail and proc.stderr is not None:
             try:
                 stderr_tail = proc.stderr.read().decode("utf-8", errors="replace").strip()[-300:]
             except Exception:
@@ -635,22 +718,52 @@ class LocalRecorder:
         capture_microphone: bool,
         audio_input_device: str | None,
         output_path: Path,
+        zero_copy: bool = True,
     ) -> list[str]:
         spec = QUALITY_PRESET_SPECS[quality_preset]
-        cmd: list[str] = [ffmpeg_bin, "-y", "-hide_banner", "-loglevel", "error"]
+        queue_size = str(spec.get("thread_queue_size", 24))
+        needs_scale = target_w != source.width or target_h != source.height
+        use_zero_copy_d3d11 = (
+            zero_copy
+            and backend == "ddagrab"
+            and encoder == "h264_nvenc"
+            and not needs_scale
+        )
+        cmd: list[str] = [
+            ffmpeg_bin,
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-progress",
+            "pipe:1",
+            "-stats_period",
+            "2",
+        ]
 
+        vf_chain: str | None = None
         if backend == "ddagrab":
             cmd.extend(
                 [
                     "-f",
                     "lavfi",
                     "-thread_queue_size",
-                    "64",
+                    queue_size,
                     "-i",
                     f"ddagrab=output_idx={source.adapter_index}:framerate={fps}:draw_mouse=1",
                 ]
             )
-            vf_chain = f"hwdownload,format=bgra,scale={target_w}:{target_h},format=yuv420p"
+            if use_zero_copy_d3d11:
+                # Zero-copy GPU path: D3D11 textures pass directly into h264_nvenc.
+                vf_chain = None
+            else:
+                target_fmt = "yuv420p" if encoder == "libx264" else "nv12"
+                if needs_scale:
+                    vf_chain = (
+                        f"hwdownload,format=bgra,scale={target_w}:{target_h},format={target_fmt}"
+                    )
+                else:
+                    vf_chain = f"hwdownload,format=bgra,format={target_fmt}"
         elif source.source_type == "window" and source.id.startswith("window:"):
             win_title = source.id.removeprefix("window:")
             cmd.extend(
@@ -658,7 +771,7 @@ class LocalRecorder:
                     "-f",
                     "gdigrab",
                     "-thread_queue_size",
-                    "64",
+                    queue_size,
                     "-framerate",
                     str(fps),
                     "-draw_mouse",
@@ -667,14 +780,19 @@ class LocalRecorder:
                     f"title={win_title}",
                 ]
             )
-            vf_chain = f"scale={target_w}:{target_h},format=yuv420p"
+            target_fmt = "yuv420p" if encoder == "libx264" else "nv12"
+            vf_chain = (
+                f"scale={target_w}:{target_h},format={target_fmt}"
+                if needs_scale
+                else f"format={target_fmt}"
+            )
         else:
             cmd.extend(
                 [
                     "-f",
                     "gdigrab",
                     "-thread_queue_size",
-                    "64",
+                    queue_size,
                     "-framerate",
                     str(fps),
                     "-offset_x",
@@ -689,33 +807,58 @@ class LocalRecorder:
                     "desktop",
                 ]
             )
-            vf_chain = f"scale={target_w}:{target_h},format=yuv420p"
+            target_fmt = "yuv420p" if encoder == "libx264" else "nv12"
+            vf_chain = (
+                f"scale={target_w}:{target_h},format={target_fmt}"
+                if needs_scale
+                else f"format={target_fmt}"
+            )
 
         has_mic = False
         if capture_microphone and audio_input_device:
             cmd.extend(
-                ["-f", "dshow", "-thread_queue_size", "64", "-i", f"audio={audio_input_device}"]
+                [
+                    "-f",
+                    "dshow",
+                    "-thread_queue_size",
+                    queue_size,
+                    "-i",
+                    f"audio={audio_input_device}",
+                ]
             )
             has_mic = True
 
-        cmd.extend(["-vf", vf_chain, "-c:v", encoder])
+        if vf_chain:
+            cmd.extend(["-vf", vf_chain])
+        cmd.extend(["-c:v", encoder])
         if encoder == "libx264":
             cmd.extend(
-                ["-preset", str(spec["x264_preset"]), "-pix_fmt", "yuv420p", "-threads", "4"]
+                ["-preset", str(spec["x264_preset"]), "-pix_fmt", "yuv420p", "-threads", "2"]
             )
         elif encoder == "h264_nvenc":
+            nvenc_tune = "ull" if quality_preset == "performance" else "ll"
             cmd.extend(
                 [
                     "-preset",
                     str(spec["hw_preset"]),
                     "-tune",
-                    "ll",
+                    nvenc_tune,
                     "-rc",
                     "vbr",
                     "-cq",
-                    "22",
+                    "23" if quality_preset == "performance" else "21",
+                    "-rc-lookahead",
+                    "0",
+                    "-no-scenecut",
+                    "1",
+                    "-spatial-aq",
+                    "0",
+                    "-b_adapt",
+                    "0",
+                    "-surfaces",
+                    "4",
                     "-threads",
-                    "2",
+                    "1",
                 ]
             )
         else:

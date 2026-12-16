@@ -48,8 +48,8 @@ class AppSettings(BaseModel):
     recording_resolution: RecordingResolutionOption = "native"
     preferred_display_id: str | None = None
     capture_backend: CaptureBackendPreference = "auto"
-    quality_preset: QualityPresetName = "balanced"
-    video_bitrate_kbps: int = Field(default=10000, ge=2000, le=50000)
+    quality_preset: QualityPresetName = "performance"
+    video_bitrate_kbps: int = Field(default=6000, ge=2000, le=50000)
     preferred_encoder: Literal["auto", "h264_nvenc", "h264_amf", "h264_qsv", "libx264"] = "auto"
     capture_audio: bool = True
     desktop_audio_device: str | None = None

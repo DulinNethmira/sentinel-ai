@@ -403,13 +403,17 @@ class RecordingStudioPage(QWidget):
     def _on_quality_changed(self) -> None:
         if self._loading_ui:
             return
-        preset: QualityPresetName = self.quality_combo.currentData() or "balanced"
+        preset: QualityPresetName = self.quality_combo.currentData() or "performance"
         self._loading_ui = True
         try:
             if preset != "custom":
                 spec = QUALITY_PRESET_SPECS[preset]
                 self.bitrate_spin.setValue(int(spec["bitrate_kbps"]))
                 self.bitrate_spin.setEnabled(False)
+                rec_fps = int(spec.get("recommended_fps", 30))
+                fps_idx = self.fps_combo.findData(rec_fps)
+                if fps_idx >= 0 and self.fps_combo.currentIndex() != fps_idx:
+                    self.fps_combo.setCurrentIndex(fps_idx)
             else:
                 self.bitrate_spin.setEnabled(not self._controller.is_recording)
         finally:

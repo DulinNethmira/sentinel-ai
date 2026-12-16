@@ -7,6 +7,7 @@ import re
 import secrets
 import shutil
 import threading
+import time
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -49,6 +50,7 @@ from sentinel_ai.knowledge import (
     get_map,
     get_mistake_entry,
 )
+from sentinel_ai.performance import PerformanceMonitor, PerformanceSnapshot
 from sentinel_ai.persistence import (
     AgentRole,
     AnalysisRepository,
@@ -183,6 +185,7 @@ class AppController(QObject):
     audio_state_changed = Signal()
     mic_state_changed = Signal(bool, str)
     voice_synthesis_changed = Signal(bool, str)
+    performance_snapshot_updated = Signal(object)
 
     def __init__(
         self,
@@ -255,6 +258,13 @@ class AppController(QObject):
         self._recording_timer = QTimer(self)
         self._recording_timer.setInterval(1000)
         self._recording_timer.timeout.connect(self._on_recording_timer_tick)
+
+        self.performance_monitor = PerformanceMonitor()
+        self._latest_performance: PerformanceSnapshot | None = None
+        self._last_perf_warning_mono = 0.0
+        self._perf_timer = QTimer(self)
+        self._perf_timer.setInterval(2500)
+        self._perf_timer.timeout.connect(self.sample_performance_now)
 
         self._audio_output = QAudioOutput(self)
         self._media_player = QMediaPlayer(self)
@@ -539,7 +549,9 @@ class AppController(QObject):
             self.loading_changed.emit(False, "")
             assert isinstance(result, ActiveCaptureInfo)
             self._recording_elapsed_sec = 0
+            self.performance_monitor.reset_session()
             self._recording_timer.start()
+            self._perf_timer.start()
             self.recordings_repo.create(
                 RecordingSession(
                     id=result.session_id,
@@ -586,6 +598,7 @@ class AppController(QObject):
             return
 
         self._recording_timer.stop()
+        self._perf_timer.stop()
         self.loading_changed.emit(True, "Finalizing MP4 recording...")
         self.recording_state_changed.emit(False, "Finalizing recording...")
 
@@ -2196,8 +2209,30 @@ class AppController(QObject):
     # ------------------------------------------------------------------
     # Shutdown & utilities
     # ------------------------------------------------------------------
+    def sample_performance_now(self) -> PerformanceSnapshot:
+        """Collect an isolated Win32/NVML/FFmpeg telemetry snapshot for owned processes."""
+        active = self._recorder.active_info
+        snap = self.performance_monitor.sample(
+            is_recording=self.is_recording,
+            ffmpeg_pid=self._recorder.ffmpeg_pid,
+            progress_fields=self._recorder.get_live_progress() if self.is_recording else None,
+            capture_errors=self._recorder.capture_error_count,
+            target_fps=active.fps if active else self._settings.capture_fps,
+            quality_preset=self._settings.quality_preset,
+        )
+        self._latest_performance = snap
+        self.performance_snapshot_updated.emit(snap)
+        if snap.health == "overloaded" and snap.advisory_message:
+            now = time.monotonic()
+            if (now - self._last_perf_warning_mono) >= 30.0:
+                self._last_perf_warning_mono = now
+                self.toast_requested.emit("warning", "Performance Advisory", snap.advisory_message)
+        return snap
+
     def shutdown(self) -> None:
         self._recording_timer.stop()
+        self._perf_timer.stop()
+        self.performance_monitor.shutdown()
         if self._voice_cancel_event is not None:
             self._voice_cancel_event.set()
         self.mic_recorder.cancel()

@@ -24,6 +24,8 @@ from sentinel_ai.recording.recorder import (
 logger = logging.getLogger("sentinel_ai.preprocessing.pipeline")
 
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+_BELOW_NORMAL_PRIORITY = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
+_PREPROC_FLAGS = _NO_WINDOW | _BELOW_NORMAL_PRIORITY
 
 
 class AnalysisCancelledError(RuntimeError):
@@ -196,7 +198,7 @@ def _analyze_timeline_opencv(
         sample_interval_sec = max(0.5, duration / 360.0) if duration > 0 else 0.5
         frame_step = max(1, int(round(fps * sample_interval_sec)))
 
-        scored_samples: list[tuple[float, float, str, np.ndarray]] = []
+        scored_samples: list[tuple[float, float, str, int]] = []
         prev_small: np.ndarray | None = None
         prev_hud: np.ndarray | None = None
 
@@ -232,7 +234,7 @@ def _analyze_timeline_opencv(
                 else:
                     reason = "Gameplay snapshot"
 
-            scored_samples.append((ts, score, reason, frame))
+            scored_samples.append((ts, score, reason, frame_idx))
             prev_small = gray
             prev_hud = hud_band
             frame_idx += frame_step
@@ -240,84 +242,87 @@ def _analyze_timeline_opencv(
             # Safety bound if container reports 0 frame count
             if len(scored_samples) >= 420:
                 break
-    finally:
-        cap.release()
 
-    if not scored_samples:
-        return [], []
+        if not scored_samples:
+            return [], []
 
-    # Build salient segments from elevated activity windows
-    scores_only = [s[1] for s in scored_samples]
-    median_score = float(np.median(scores_only))
-    threshold = max(0.03, median_score * 1.35)
+        # Build salient segments from elevated activity windows
+        scores_only = [s[1] for s in scored_samples]
+        median_score = float(np.median(scores_only))
+        threshold = max(0.03, median_score * 1.35)
 
-    segments: list[GameplaySegment] = []
-    for ts, sc, reason, _ in scored_samples:
-        if sc >= threshold:
-            seg_start = max(0.0, ts - 3.0)
-            seg_end = min(metadata.duration_seconds or (ts + 4.0), ts + 4.0)
-            if segments and seg_start <= segments[-1].end_seconds + 2.0:
-                prev = segments[-1]
-                segments[-1] = GameplaySegment(
-                    start_seconds=prev.start_seconds,
-                    end_seconds=max(prev.end_seconds, seg_end),
-                    activity_score=max(prev.activity_score, sc),
-                    reason=prev.reason if prev.activity_score >= sc else reason,
-                )
-            else:
-                segments.append(
-                    GameplaySegment(
-                        start_seconds=round(seg_start, 2),
-                        end_seconds=round(seg_end, 2),
-                        activity_score=round(sc, 4),
-                        reason=reason,
+        segments: list[GameplaySegment] = []
+        for ts, sc, reason, _fidx in scored_samples:
+            if sc >= threshold:
+                seg_start = max(0.0, ts - 3.0)
+                seg_end = min(metadata.duration_seconds or (ts + 4.0), ts + 4.0)
+                if segments and seg_start <= segments[-1].end_seconds + 2.0:
+                    prev = segments[-1]
+                    segments[-1] = GameplaySegment(
+                        start_seconds=prev.start_seconds,
+                        end_seconds=max(prev.end_seconds, seg_end),
+                        activity_score=max(prev.activity_score, sc),
+                        reason=prev.reason if prev.activity_score >= sc else reason,
                     )
-                )
-    segments.sort(key=lambda s: s.activity_score, reverse=True)
-    segments = segments[:16]
-    segments.sort(key=lambda s: s.start_seconds)
+                else:
+                    segments.append(
+                        GameplaySegment(
+                            start_seconds=round(seg_start, 2),
+                            end_seconds=round(seg_end, 2),
+                            activity_score=round(sc, 4),
+                            reason=reason,
+                        )
+                    )
+        segments.sort(key=lambda s: s.activity_score, reverse=True)
+        segments = segments[:16]
+        segments.sort(key=lambda s: s.start_seconds)
 
-    # Select well-spaced representative keyframes (always keeping opening frame + top peaks)
-    min_spacing = max(1.0, (metadata.duration_seconds or 10.0) / max(2, max_keyframes * 1.35))
-    selected: list[tuple[float, float, str, np.ndarray]] = [scored_samples[0]]
+        # Select well-spaced representative keyframes without retaining raw arrays in RAM
+        min_spacing = max(1.0, (metadata.duration_seconds or 10.0) / max(2, max_keyframes * 1.35))
+        selected: list[tuple[float, float, str, int]] = [scored_samples[0]]
 
-    ranked = sorted(scored_samples[1:], key=lambda item: item[1], reverse=True)
-    for cand in ranked:
-        if len(selected) >= max_keyframes:
-            break
-        if all(abs(cand[0] - picked[0]) >= min_spacing for picked in selected):
-            selected.append(cand)
-
-    # If clip is very uniform, fill evenly across timeline up to max_keyframes
-    if len(selected) < min(max_keyframes, len(scored_samples)):
-        step = max(1, len(scored_samples) // max(1, max_keyframes))
-        for cand in scored_samples[::step]:
+        ranked = sorted(scored_samples[1:], key=lambda item: item[1], reverse=True)
+        for cand in ranked:
             if len(selected) >= max_keyframes:
                 break
-            if all(abs(cand[0] - picked[0]) >= min_spacing * 0.4 for picked in selected):
+            if all(abs(cand[0] - picked[0]) >= min_spacing for picked in selected):
                 selected.append(cand)
 
-    selected.sort(key=lambda item: item[0])
+        if len(selected) < min(max_keyframes, len(scored_samples)):
+            step = max(1, len(scored_samples) // max(1, max_keyframes))
+            for cand in scored_samples[::step]:
+                if len(selected) >= max_keyframes:
+                    break
+                if all(abs(cand[0] - picked[0]) >= min_spacing * 0.4 for picked in selected):
+                    selected.append(cand)
 
-    keyframes: list[ExtractedKeyframe] = []
-    for idx, (ts, sc, reason, frame) in enumerate(selected):
-        _check_cancelled(cancel_event)
-        h, w = frame.shape[:2]
-        out_frame = frame
-        if w > 1280:
-            new_h = max(2, int(round(h * (1280.0 / w))))
-            out_frame = cv2.resize(frame, (1280, new_h), interpolation=cv2.INTER_AREA)
+        selected.sort(key=lambda item: item[0])
 
-        out_path = thumb_folder / f"kf_{idx:02d}_{int(round(ts * 10)):06d}.jpg"
-        cv2.imwrite(str(out_path), out_frame, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
-        keyframes.append(
-            ExtractedKeyframe(
-                timestamp_seconds=round(ts, 2),
-                image_path=out_path,
-                reason=reason,
-                activity_score=round(sc, 4),
+        keyframes: list[ExtractedKeyframe] = []
+        for idx, (ts, sc, reason, target_fidx) in enumerate(selected):
+            _check_cancelled(cancel_event)
+            cap.set(cv2.CAP_PROP_POS_FRAMES, target_fidx)
+            ok, frame = cap.read()
+            if not ok or frame is None:
+                continue
+            h, w = frame.shape[:2]
+            out_frame = frame
+            if w > 1280:
+                new_h = max(2, int(round(h * (1280.0 / w))))
+                out_frame = cv2.resize(frame, (1280, new_h), interpolation=cv2.INTER_AREA)
+
+            out_path = thumb_folder / f"kf_{idx:02d}_{int(round(ts * 10)):06d}.jpg"
+            cv2.imwrite(str(out_path), out_frame, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
+            keyframes.append(
+                ExtractedKeyframe(
+                    timestamp_seconds=round(ts, 2),
+                    image_path=out_path,
+                    reason=reason,
+                    activity_score=round(sc, 4),
+                )
             )
-        )
+    finally:
+        cap.release()
 
     return segments, keyframes
 
@@ -351,6 +356,8 @@ def _build_upload_proxy(
         "veryfast",
         "-crf",
         "27",
+        "-threads",
+        "2",
         "-c:a",
         "aac",
         "-b:a",
@@ -363,7 +370,7 @@ def _build_upload_proxy(
         cmd,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
-        creationflags=_NO_WINDOW,
+        creationflags=_PREPROC_FLAGS,
     )
     while proc.poll() is None:
         if cancel_event is not None and cancel_event.is_set():

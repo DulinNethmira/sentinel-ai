@@ -35,6 +35,7 @@ from sentinel_ai.config import (
     TtsModelId,
     VideoProcessingMode,
 )
+from sentinel_ai.performance import PerformanceSnapshot
 from sentinel_ai.recording import resolve_ffmpeg_executable
 from sentinel_ai.ui.icons import make_icon
 from sentinel_ai.ui.state import AppController
@@ -342,11 +343,46 @@ class AISettingsPage(QWidget):
         bot_grid.setColumnStretch(0, 1)
         bot_grid.setColumnStretch(1, 1)
         main.addLayout(bot_grid)
+
+        # 6. Performance Dashboard & Telemetry Monitor
+        perf_card = CardFrame(padding=18)
+        p_head = QHBoxLayout()
+        p_title = QLabel("System Performance & Resource Telemetry")
+        p_title.setProperty("role", "sectionTitle")
+        p_head.addWidget(p_title, 1)
+        self.perf_health_badge = StatusBadge("OPTIMAL", "success")
+        p_head.addWidget(self.perf_health_badge)
+        self.perf_refresh_btn = QPushButton("Sample Now")
+        self.perf_refresh_btn.setToolTip("Measure current SENTINEL AI CPU, RAM, and NVENC usage")
+        self.perf_refresh_btn.clicked.connect(self._refresh_performance_metrics)
+        p_head.addWidget(self.perf_refresh_btn)
+        perf_card.body_layout().addLayout(p_head)
+
+        p_sub = QLabel(
+            "Tracks only SENTINEL AI and its local FFmpeg capture child (never inspects "
+            "VALORANT memory). Targets: <350 MB idle RAM, <700 MB recording RAM."
+        )
+        p_sub.setProperty("role", "muted")
+        p_sub.setWordWrap(True)
+        perf_card.body_layout().addWidget(p_sub)
+
+        self.perf_metrics_lbl = QLabel("Click 'Sample Now' to read process & GPU metrics.")
+        self.perf_metrics_lbl.setWordWrap(True)
+        perf_card.body_layout().addWidget(self.perf_metrics_lbl)
+
+        self.perf_warning_lbl = QLabel("")
+        self.perf_warning_lbl.setStyleSheet("color: #FCD34D; font-weight: 600;")
+        self.perf_warning_lbl.setWordWrap(True)
+        self.perf_warning_lbl.setVisible(False)
+        perf_card.body_layout().addWidget(self.perf_warning_lbl)
+        main.addWidget(perf_card)
+
         main.addStretch(1)
 
         self._controller.settings_changed.connect(self._populate_from_settings)
         self._controller.credentials_changed.connect(lambda _: self._refresh_cred_badge())
         self._controller.data_changed.connect(self._refresh_storage_stats)
+        self._controller.performance_snapshot_updated.connect(self._render_performance_snapshot)
 
         self.refresh()
 
@@ -354,6 +390,49 @@ class AISettingsPage(QWidget):
         self._populate_from_settings(self._controller.get_settings())
         self._refresh_cred_badge()
         self._refresh_storage_stats()
+        self._refresh_performance_metrics()
+
+    def _refresh_performance_metrics(self) -> None:
+        snap = self._controller.sample_performance_now()
+        self._render_performance_snapshot(snap)
+
+    def _render_performance_snapshot(self, snap: PerformanceSnapshot) -> None:
+        if snap.health == "overloaded":
+            self.perf_health_badge.setText("OVERLOADED")
+            self.perf_health_badge.set_tone("danger")
+        elif snap.health == "elevated":
+            self.perf_health_badge.setText("ELEVATED")
+            self.perf_health_badge.set_tone("warning")
+        else:
+            self.perf_health_badge.setText("OPTIMAL")
+            self.perf_health_badge.set_tone("success")
+
+        gpu_line = (
+            f"{snap.gpu.gpu_name} · GPU {snap.gpu.gpu_utilization_pct or 0:.0f}% · "
+            f"NVENC {snap.gpu.encoder_utilization_pct or 0:.0f}% · "
+            f"VRAM {snap.gpu.vram_used_mb or 0:.0f}/{snap.gpu.vram_total_mb or 0:.0f} MB"
+            if snap.gpu.nvml_available
+            else "NVIDIA NVML unavailable on current graphics adapter"
+        )
+        cap = snap.capture
+        cap_line = (
+            f"Live Capture: {cap.encode_fps:.1f} FPS · Speed {cap.encode_speed:.2f}x · "
+            f"Drops {cap.dropped_frames} · Disk Write {cap.disk_write_mb_per_sec:.2f} MB/s · "
+            f"Queue {cap.queue_pressure}"
+            if snap.is_recording
+            else "Live Capture: Idle (zero capture/AI background overhead)"
+        )
+        self.perf_metrics_lbl.setText(
+            f"SENTINEL CPU: {snap.total_cpu_pct:.1f}% (UI {snap.sentinel_cpu_pct:.1f}% + "
+            f"FFmpeg {snap.ffmpeg_cpu_pct:.1f}%)  |  RAM: {snap.total_ram_mb:.1f} MB "
+            f"(UI {snap.sentinel_ram_mb:.1f} MB + FFmpeg {snap.ffmpeg_ram_mb:.1f} MB)\n"
+            f"GPU Telemetry: {gpu_line}\n{cap_line}"
+        )
+        if snap.advisory_message:
+            self.perf_warning_lbl.setText(f"Advisory: {snap.advisory_message}")
+            self.perf_warning_lbl.setVisible(True)
+        else:
+            self.perf_warning_lbl.setVisible(False)
 
     def _populate_from_settings(self, s: AppSettings) -> None:
         self._loading = True

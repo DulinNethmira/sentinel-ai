@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **Extreme Performance Optimization, Zero-Copy NVENC & Resource Telemetry (`Stage 9`):**
+  - Added [`sentinel_ai.performance`](src/sentinel_ai/performance/monitor.py) (`PerformanceMonitor`, `AdaptivePerformanceAdvisor`) tracking SENTINEL AI + FFmpeg child CPU %, Working Set RAM MB, optional NVIDIA NVML GPU/NVENC % and VRAM, FFmpeg `-progress` FPS/encode speed/drops/disk MB/s cleanly with zero game memory inspection or OS priority tampering.
+  - Upgraded `LocalRecorder` with zero-copy GPU `ddagrab` (`d3d11`) -> `h264_nvenc` recording (skipping `hwdownload`, CPU scaling, and `yuv420p` conversion when native resolution matches, with automatic fallback), fast NVENC presets (`-rc-lookahead 0 -no-scenecut 1 -spatial-aq 0 -b_adapt 0 -surfaces 4`), bounded thread queues (`16`/`24`/`32`), `BELOW_NORMAL_PRIORITY_CLASS` on FFmpeg capture processes, and async stderr/progress pipe drainers.
+  - Set **Performance Mode** (1080p/native @ 30 FPS NVENC, 6,000 kbps) as the default profile alongside **Balanced** (1080p @ 60 FPS) and **High Quality** (1080p @ 60 FPS manual).
+  - Eliminated storing up to 420 uncompressed raw BGR NumPy frames in RAM during `_analyze_timeline_opencv` (`preprocess_recording` now scans metadata indices and seeks only the 6–12 selected keyframes), added streaming chunked `compute_file_sha256()`, and added bounded automatic thumbnail directory pruning.
+  - Integrated a live **System Performance & Resource Telemetry** dashboard card into `AISettingsPage` and added reproducible benchmark harness [`scripts/benchmark_capture.py`](scripts/benchmark_capture.py) + [`tests/test_performance.py`](tests/test_performance.py).
 - **Product Refinement, Startup Caching & Accessibility Polish (`Stage 8`):**
   - Optimized hardware capability probing (`probe_runtime_encoders` pre-filters compiled FFmpeg encoders and `_has_cached_loopback` adds short TTL caching) and removed redundant initial UI sync calls in `RecordingStudioPage`.
   - Added clean Windows media handle release (`VideoTimelineWidget.release_media()` plus `QMediaPlayer.setSource(QUrl())` on shutdown, deletion, and history wipe) to prevent file locks when deleting recordings or clearing cached audio.

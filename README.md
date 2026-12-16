@@ -21,7 +21,7 @@ Instead of offering generic tips, SENTINEL aims to connect coaching feedback to 
 
 SENTINEL is designed around **post-match review**. It is not an in-match assistant, aim tool, game modification, or anti-cheat bypass.
 
-> **Project status:** **Windows Release Candidate (Stage 7 Complete)**. All core modules—desktop recording (`ddagrab` / `gdigrab` / NVENC), OpenCV preprocessing, Gemini multimodal analysis (`gemini-3.8-flash`), 20-pillar rank-adaptive coaching intelligence, official Riot RSO integration architecture (pending Riot production approval), Gemini TTS (`gemini-3.8-flash-tts`) + voice conversation (`gemini-3.5-transcribe`), synchronized timeline + analytics, SQLite WAL persistence (schema v6), and standalone PyInstaller Windows bundle (`dist/SENTINEL_AI/SENTINEL_AI.exe`)—are implemented and verified.
+> **Project status:** **Windows Release Candidate (Stage 9 Performance-Hardened)**. All core modules—desktop recording (`ddagrab` zero-copy D3D11 -> `h264_nvenc` / `h264_qsv` / `gdigrab` fallback), Performance/Balanced/High presets, Win32/NVML resource telemetry & adaptive capture advisor, streaming low-RAM OpenCV preprocessing, Gemini multimodal analysis (`gemini-3.8-flash`), 20-pillar rank-adaptive coaching intelligence, official Riot RSO integration architecture (pending Riot production approval), Gemini TTS (`gemini-3.8-flash-tts`) + voice conversation (`gemini-3.5-transcribe`), synchronized timeline + analytics, SQLite WAL persistence (schema v6), and standalone PyInstaller Windows bundle (`dist/SENTINEL_AI/SENTINEL_AI.exe`)—are implemented and verified.
 
 ## Product principles
 

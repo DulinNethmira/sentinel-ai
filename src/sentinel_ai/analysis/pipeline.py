@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
+import shutil
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -189,6 +191,7 @@ class PostMatchAnalysisService:
             updated_profile = self._profile_updater.apply_report(stored_report)
             self._recordings_repo.update_status(recording_id, "analyzed")
             updated_session = self._recordings_repo.get(recording_id) or session
+            _prune_stale_cache_dirs(self._paths.thumbnails_dir, keep_latest=40)
 
             if progress_cb:
                 progress_cb(100, "Post-match analysis complete.")
@@ -265,6 +268,30 @@ class PostMatchAnalysisService:
             spoken_script=payload.spoken_script,
             token_usage=result.token_usage,
         )
+
+
+def compute_file_sha256(file_path: Path, *, chunk_bytes: int = 1024 * 1024) -> str:
+    """Stream a video file in fixed 1 MiB chunks to compute SHA-256 without RAM spikes."""
+    digest = hashlib.sha256()
+    with file_path.open("rb") as fh:
+        while True:
+            chunk = fh.read(chunk_bytes)
+            if not chunk:
+                break
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _prune_stale_cache_dirs(root_dir: Path, *, keep_latest: int = 40) -> None:
+    """Bound local thumbnail cache growth automatically by evicting oldest subfolders."""
+    if not root_dir.is_dir():
+        return
+    dirs = [p for p in root_dir.iterdir() if p.is_dir()]
+    if len(dirs) <= keep_latest:
+        return
+    dirs.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    for stale in dirs[keep_latest:]:
+        shutil.rmtree(stale, ignore_errors=True)
 
 
 def _nearest_thumbnail(
