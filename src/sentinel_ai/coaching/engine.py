@@ -587,40 +587,14 @@ class CoachingEngine:
         )
         return f"{label}: {base_summary.strip()} ({score_hint}){count_note}"
 
-    @staticmethod
-    def build_spoken_script(report: MatchAnalysisReport, profile: PlayerProfile) -> str:
-        """Synthesize a calm, evidence-linked English debrief script under TTS token limits."""
-        parts: list[str] = []
-        if report.map_name != "Unknown" and report.agent_name != "Unknown":
-            parts.append(
-                f"Here is your post-match review for {report.map_name} on {report.agent_name}."
-            )
-        else:
-            parts.append("Here is your post-match VALORANT review.")
+    @classmethod
+    def build_spoken_script(cls, report: MatchAnalysisReport, profile: PlayerProfile) -> str:
+        """Synthesize a calm, conversational English debrief script under TTS token limits."""
+        from sentinel_ai.voice.speech_formatter import format_match_summary_speech
 
-        parts.append(report.executive_summary.strip())
-
-        if report.positive_decisions:
-            pos = report.positive_decisions[0]
-            parts.append(f"One decision worth keeping: {pos.observation}.")
-
-        repeated_codes = {
-            w.mistake_code for w in profile.recurring_weaknesses if w.occurrences >= 2
-        }
-        if report.mistakes:
-            top = report.mistakes[0]
-            prefix = (
-                "This connects to a repeated pattern from earlier matches: "
-                if top.mistake_code in repeated_codes
-                else "The highest-impact adjustment from this match is: "
-            )
-            parts.append(
-                f"{prefix}{top.title} around {int(top.timestamp_seconds)} seconds. "
-                f"{top.corrective_action}"
-            )
-
-        if report.recommendations:
-            rec = report.recommendations[0]
-            parts.append(f"Before your next match, practice this: {rec.drill_or_habit}")
-
-        return " ".join(parts)
+        eval_summary = cls().evaluate_match(report, profile)
+        return format_match_summary_speech(
+            report=report,
+            evaluation=eval_summary,
+            profile=profile,
+        )

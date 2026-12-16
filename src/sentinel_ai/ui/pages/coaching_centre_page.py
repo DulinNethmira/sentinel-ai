@@ -111,11 +111,45 @@ class CoachingCentrePage(QWidget):
         self.play_btn.clicked.connect(self._controller.toggle_audio_playback)
         asset_row.addWidget(self.play_btn)
 
+        self.replay_btn = QPushButton("Replay")
+        self.replay_btn.setIcon(make_icon("refresh", "#CBD5E1", 14))
+        self.replay_btn.clicked.connect(self._controller.replay_audio_playback)
+        asset_row.addWidget(self.replay_btn)
+
         self.stop_audio_btn = QPushButton("  Stop")
         self.stop_audio_btn.setIcon(make_icon("stop", "#CBD5E1", 14))
         self.stop_audio_btn.clicked.connect(self._controller.stop_audio_playback)
         asset_row.addWidget(self.stop_audio_btn)
+
+        self.clean_cache_btn = QPushButton("Clean Cache")
+        self.clean_cache_btn.setIcon(make_icon("trash", "#CBD5E1", 14))
+        self.clean_cache_btn.clicked.connect(self._controller.cleanup_voice_cache)
+        asset_row.addWidget(self.clean_cache_btn)
         voice_card.body_layout().addLayout(asset_row)
+
+        live_ctrl_row = QHBoxLayout()
+        live_ctrl_row.setSpacing(12)
+        live_ctrl_row.addWidget(QLabel("Vol:"))
+        self.voice_vol_slider = QSlider(Qt.Orientation.Horizontal)
+        self.voice_vol_slider.setRange(0, 100)
+        self.voice_vol_slider.setFixedWidth(110)
+        self.voice_vol_slider.sliderReleased.connect(
+            lambda: self._controller.set_audio_volume_live(self.voice_vol_slider.value())
+        )
+        live_ctrl_row.addWidget(self.voice_vol_slider)
+
+        live_ctrl_row.addWidget(QLabel("Speed:"))
+        self.voice_speed_combo = QComboBox()
+        for sp in (0.85, 1.0, 1.15, 1.25, 1.5):
+            self.voice_speed_combo.addItem(f"{sp:.2f}x", sp)
+        self.voice_speed_combo.currentIndexChanged.connect(self._on_speed_combo_changed)
+        live_ctrl_row.addWidget(self.voice_speed_combo)
+
+        self.auto_play_voice_chk = QCheckBox("Auto-play generated voice")
+        self.auto_play_voice_chk.toggled.connect(self._on_autoplay_toggled)
+        live_ctrl_row.addWidget(self.auto_play_voice_chk)
+        live_ctrl_row.addStretch(1)
+        voice_card.body_layout().addLayout(live_ctrl_row)
 
         seek_row = QHBoxLayout()
         seek_row.setSpacing(10)
@@ -251,16 +285,18 @@ class CoachingCentrePage(QWidget):
         qa_l.setSpacing(12)
 
         qa_head = QHBoxLayout()
-        qa_title = QLabel("Ask About Completed Match Review")
+        qa_title = QLabel("Interactive Voice & Text Coach")
         qa_title.setProperty("role", "sectionTitle")
         qa_head.addWidget(qa_title, 1)
+        self.mic_status_badge = StatusBadge("Mic Idle", "neutral")
+        qa_head.addWidget(self.mic_status_badge)
         self.qa_mode_badge = StatusBadge("Grounded in Report", "blue")
         qa_head.addWidget(self.qa_mode_badge)
         qa_l.addLayout(qa_head)
 
         qa_sub = QLabel(
-            "Ask follow-up questions about rounds, economy choices, utility timings, or "
-            "positioning from the selected match report."
+            "Ask follow-up questions by voice or text about your completed match, training "
+            "drills, or previous-match comparisons."
         )
         qa_sub.setProperty("role", "muted")
         qa_sub.setWordWrap(True)
@@ -270,28 +306,40 @@ class CoachingCentrePage(QWidget):
         self.qa_history_layout.setSpacing(8)
         qa_l.addLayout(self.qa_history_layout)
 
-        quick_row = QHBoxLayout()
-        quick_row.setSpacing(6)
-        for prompt_text in (
-            "What is my #1 fix from this match?",
-            "Was my decision reasonable with the info I had?",
-            "How was my economy management?",
-        ):
+        quick_grid = QGridLayout()
+        quick_grid.setSpacing(6)
+        quick_prompts = (
+            "Why was that a bad peek?",
+            "What should I have done differently?",
+            "How could I have played that round better?",
+            "What is my biggest weakness?",
+            "Give me a practice routine for this problem.",
+            "Compare this match with my previous match.",
+        )
+        for idx, prompt_text in enumerate(quick_prompts):
             chip = QPushButton(prompt_text)
             chip.setProperty("variant", "ghost")
             chip.clicked.connect(
                 lambda _c=False, txt=prompt_text: self._ask_question(txt)
             )
-            quick_row.addWidget(chip)
-        quick_row.addStretch(1)
-        qa_l.addLayout(quick_row)
+            quick_grid.addWidget(chip, idx // 3, idx % 3)
+        qa_l.addLayout(quick_grid)
 
         ask_row = QHBoxLayout()
         ask_row.setSpacing(8)
+        self.mic_btn = QPushButton("Talk to Coach (Mic)")
+        self.mic_btn.setIcon(make_icon("coaching", "#CBD5E1", 14))
+        self.mic_btn.clicked.connect(self._on_mic_clicked)
+        ask_row.addWidget(self.mic_btn)
+
         self.qa_input = QLineEdit()
-        self.qa_input.setPlaceholderText("Ask your coach about this completed match...")
+        self.qa_input.setPlaceholderText("Ask or speak to your coach about this match...")
         self.qa_input.returnPressed.connect(self._on_ask_clicked)
         ask_row.addWidget(self.qa_input, 1)
+
+        self.speak_reply_chk = QCheckBox("Speak replies")
+        self.speak_reply_chk.setChecked(True)
+        ask_row.addWidget(self.speak_reply_chk)
 
         self.ask_btn = QPushButton("Ask Coach")
         self.ask_btn.setProperty("variant", "primary")
@@ -373,6 +421,7 @@ class CoachingCentrePage(QWidget):
         self._controller.credentials_changed.connect(lambda _: self._sync_qa_badge())
         self._controller.audio_state_changed.connect(self._sync_audio_controls)
         self._controller.recording_state_changed.connect(self._on_recording_state)
+        self._controller.mic_state_changed.connect(self._on_mic_state)
 
         self._render_selected_pillar()
         self.refresh()
@@ -424,6 +473,7 @@ class CoachingCentrePage(QWidget):
         self.gen_voice_btn.setEnabled(has_rep and not is_rec)
         self.import_recs_btn.setEnabled(has_rep)
         self.ask_btn.setEnabled(has_rep and not is_rec)
+        self.mic_btn.setEnabled(has_rep and not is_rec)
 
         report: MatchAnalysisReport | None = (
             self._controller.analyses_repo.get_report(rep_id) if rep_id else None
@@ -522,6 +572,15 @@ class CoachingCentrePage(QWidget):
         if card.is_repeated_pattern:
             head.addWidget(StatusBadge("Repeated Multi-Match Pattern", "danger"))
         head.addStretch(1)
+        rep_id = self.report_combo.currentData()
+        speak_btn = QPushButton("Speak Feedback")
+        speak_btn.setIcon(make_icon("play", "#CBD5E1", 12))
+        speak_btn.clicked.connect(
+            lambda _c=False, rid=rep_id, cd=card: (
+                self._controller.speak_finding_async(rid, cd) if rid else None
+            )
+        )
+        head.addWidget(speak_btn)
         frame.body_layout().addLayout(head)
 
         rows = [
@@ -745,6 +804,20 @@ class CoachingCentrePage(QWidget):
         self.voice_model_badge.setText(
             f"{s.tts_model} · {s.tts_voice} · {s.speaking_speed:.2f}x · Vol {s.audio_volume}%"
         )
+        self._loading_combo = True
+        try:
+            self.voice_vol_slider.setValue(s.audio_volume)
+            self.auto_play_voice_chk.setChecked(s.auto_play_voice)
+            best_idx = 0
+            best_diff = 999.0
+            for idx in range(self.voice_speed_combo.count()):
+                val = float(self.voice_speed_combo.itemData(idx) or 1.0)
+                if abs(val - s.speaking_speed) < best_diff:
+                    best_diff = abs(val - s.speaking_speed)
+                    best_idx = idx
+            self.voice_speed_combo.setCurrentIndex(best_idx)
+        finally:
+            self._loading_combo = False
 
     def _sync_qa_badge(self) -> None:
         s = self._controller.get_settings()
@@ -822,13 +895,45 @@ class CoachingCentrePage(QWidget):
     def _ask_question(self, question: str) -> None:
         rep_id = self.report_combo.currentData()
         if rep_id:
-            self._controller.ask_coaching_question_async(rep_id, question)
+            self._controller.ask_coaching_question_async(
+                rep_id,
+                question,
+                speak_reply=self.speak_reply_chk.isChecked(),
+            )
+
+    def _on_mic_clicked(self) -> None:
+        rep_id = self.report_combo.currentData()
+        if rep_id:
+            self._controller.toggle_mic_voice_question(
+                rep_id,
+                speak_reply=self.speak_reply_chk.isChecked(),
+            )
+
+    def _on_mic_state(self, is_listening: bool, label: str) -> None:
+        self.mic_status_badge.setText(label or ("Listening..." if is_listening else "Mic Idle"))
+        self.mic_status_badge.set_tone("danger" if is_listening else "neutral")
+        self.mic_btn.setText("Send Voice Question" if is_listening else "Talk to Coach (Mic)")
+        self.mic_btn.setProperty("variant", "danger" if is_listening else "")
+        self.mic_btn.style().unpolish(self.mic_btn)
+        self.mic_btn.style().polish(self.mic_btn)
+
+    def _on_speed_combo_changed(self) -> None:
+        if self._loading_combo:
+            return
+        sp = float(self.voice_speed_combo.currentData() or 1.0)
+        self._controller.set_speaking_speed_live(sp)
+
+    def _on_autoplay_toggled(self, checked: bool) -> None:
+        if self._loading_combo:
+            return
+        self._controller.set_auto_play_voice(checked)
 
     def _on_recording_state(self, is_recording: bool, _status: str) -> None:
         self.live_guard_banner.setVisible(is_recording)
         has_rep = bool(self.report_combo.currentData())
         self.gen_voice_btn.setEnabled(has_rep and not is_recording)
         self.ask_btn.setEnabled(has_rep and not is_recording)
+        self.mic_btn.setEnabled(has_rep and not is_recording)
 
     @staticmethod
     def _clear_layout(layout: QVBoxLayout) -> None:

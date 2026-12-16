@@ -259,6 +259,9 @@ class AISettingsPage(QWidget):
         self.auto_voice_chk = QCheckBox(
             "Automatically synthesize voice debrief after match report completes"
         )
+        self.auto_play_chk = QCheckBox(
+            "Automatically play spoken coaching when voice debrief finishes"
+        )
         self.local_only_chk = QCheckBox(
             "Local-Only Mode (block all cloud uploads and Gemini API calls)"
         )
@@ -266,6 +269,7 @@ class AISettingsPage(QWidget):
             self.confirm_upload_chk,
             self.delete_remote_chk,
             self.auto_voice_chk,
+            self.auto_play_chk,
             self.local_only_chk,
         ):
             priv_card.body_layout().addWidget(chk)
@@ -368,6 +372,7 @@ class AISettingsPage(QWidget):
             self.confirm_upload_chk.setChecked(s.confirm_before_upload)
             self.delete_remote_chk.setChecked(s.delete_remote_file_after_analysis)
             self.auto_voice_chk.setChecked(s.auto_generate_voice)
+            self.auto_play_chk.setChecked(s.auto_play_voice)
             self.local_only_chk.setChecked(s.local_only_mode)
             self.token_budget_spin.setValue(s.monthly_token_budget)
 
@@ -458,6 +463,7 @@ class AISettingsPage(QWidget):
                 "confirm_before_upload": self.confirm_upload_chk.isChecked(),
                 "delete_remote_file_after_analysis": self.delete_remote_chk.isChecked(),
                 "auto_generate_voice": self.auto_voice_chk.isChecked(),
+                "auto_play_voice": self.auto_play_chk.isChecked(),
                 "local_only_mode": self.local_only_chk.isChecked(),
                 "monthly_token_budget": self.token_budget_spin.value(),
                 "recordings_dir_override": rec_override,

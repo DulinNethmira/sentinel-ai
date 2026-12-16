@@ -36,9 +36,9 @@ Status legend:
 - [x] Implement `sentinel_ai.riot` official DTO parsers, RSO provider interface, async `RiotSyncService` with recording-active guard, and separately deployable server broker (`backend_service`).
 - [!] Live Riot Account OAuth & `VAL-*` endpoint verification — **blocked pending official Riot Production Application Approval & RSO client credentials**.
 
-## Stage 5 — Gemini TTS Voice Generation & Desktop Playback *(Partial — Local WAV Playback Implemented)*
-- [x] Wire `PySide6.QtMultimedia` (`QMediaPlayer` + `QAudioOutput`) playback, seek, volume, and speaking speed controls in Coaching Centre.
-- [ ] Implement `sentinel_ai.voice`: `gemini-3.8-flash-tts` (`v1beta`) synthesis with `speech_metadata`, local WAV caching, and chunking under 8,192 input tokens.
+## Stage 5 — Gemini TTS Voice Generation & Conversational Coach *(Completed)*
+- [x] Wire `PySide6.QtMultimedia` (`QMediaPlayer` + `QAudioOutput`) play, pause/resume, replay, stop/interrupt, seek, volume, and speaking speed controls in Coaching Centre.
+- [x] Implement `sentinel_ai.voice`: `gemini-3.8-flash-tts` (`v1beta`) synthesis with `speech_metadata`, natural prose formatting, SHA-256 WAV caching, duplicate prevention, automatic cache pruning, `MicrophoneRecorder`, and `gemini-3.5-transcribe` -> Coach Q&A -> TTS voice chat.
 
 ## Stage 6 — PySide6 Desktop Application UI *(Completed)*
 - [x] Implement `sentinel_ai.ui`: dark charcoal 8-section desktop shell (`Dashboard`, `Recording Studio`, `Match Analysis`, `Coaching Centre`, `Player Profile`, `Competitive Profile`, `Match History`, `AI Settings`) backed by `QThreadPool` workers, persistent SQLite v6 workspace, and Windows Credential Manager integration.

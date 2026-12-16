@@ -458,6 +458,69 @@ class AudioRepository:
             for row in rows
         ]
 
+    def list_all(self, limit: int = 200) -> list[CoachingAudioAsset]:
+        with self._db.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM coaching_audio_assets
+                ORDER BY created_at DESC
+                LIMIT ?;
+                """,
+                (limit,),
+            ).fetchall()
+        return [
+            CoachingAudioAsset(
+                id=row["id"],
+                report_id=row["report_id"],
+                voice_name=row["voice_name"],
+                model_used=row["model_used"],
+                file_path=row["file_path"],
+                duration_seconds=row["duration_seconds"],
+                script_text=row["script_text"],
+                created_at=datetime.fromisoformat(row["created_at"]),
+            )
+            for row in rows
+        ]
+
+    def find_cached(
+        self,
+        *,
+        report_id: str,
+        voice_name: str,
+        model_used: str,
+        script_text: str,
+    ) -> CoachingAudioAsset | None:
+        with self._db.connect() as conn:
+            row = conn.execute(
+                """
+                SELECT * FROM coaching_audio_assets
+                WHERE report_id = ? AND voice_name = ? AND model_used = ? AND script_text = ?
+                ORDER BY created_at DESC
+                LIMIT 1;
+                """,
+                (report_id, voice_name, model_used, script_text),
+            ).fetchone()
+        if row is None:
+            return None
+        return CoachingAudioAsset(
+            id=row["id"],
+            report_id=row["report_id"],
+            voice_name=row["voice_name"],
+            model_used=row["model_used"],
+            file_path=row["file_path"],
+            duration_seconds=row["duration_seconds"],
+            script_text=row["script_text"],
+            created_at=datetime.fromisoformat(row["created_at"]),
+        )
+
+    def delete(self, asset_id: str) -> bool:
+        with self._db.connect() as conn:
+            cur = conn.execute(
+                "DELETE FROM coaching_audio_assets WHERE id = ?;",
+                (asset_id,),
+            )
+        return cur.rowcount > 0
+
 
 class ProfileRepository:
     """Persistence operations for the player profile and historical skill snapshots."""

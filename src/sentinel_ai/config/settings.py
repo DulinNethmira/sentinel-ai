@@ -26,6 +26,7 @@ ThinkingLevel = Literal["low", "medium", "high"]
 
 DEFAULT_ANALYSIS_MODEL: AnalysisModelId = "gemini-3.8-flash"
 DEFAULT_TTS_MODEL: TtsModelId = "gemini-3.8-flash-tts"
+DEFAULT_TRANSCRIPTION_MODEL: str = "gemini-3.5-transcribe"
 
 ANALYSIS_MODEL_CHOICES: tuple[tuple[AnalysisModelId, str], ...] = (
     ("gemini-3.8-flash", "Gemini 3.8 Flash (Recommended · Multimodal Video)"),
@@ -71,6 +72,10 @@ class AppSettings(BaseModel):
     delete_remote_file_after_analysis: bool = True
     confirm_before_upload: bool = True
     auto_generate_voice: bool = False
+    auto_play_voice: bool = False
+    transcription_model: str = DEFAULT_TRANSCRIPTION_MODEL
+    voice_cache_max_mb: int = Field(default=150, ge=20, le=2000)
+    voice_cache_max_age_days: int = Field(default=30, ge=1, le=365)
     local_only_mode: bool = False
     monthly_token_budget: int = Field(default=2_000_000, ge=0)
     max_upload_resolution: Literal["720p", "1080p"] = "720p"

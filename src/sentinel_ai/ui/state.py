@@ -31,6 +31,7 @@ from sentinel_ai.capture import (
 )
 from sentinel_ai.coaching import (
     CoachingEngine,
+    CoachingFindingCard,
     CompetitiveContextEngine,
     CompetitiveContextPackage,
     MatchEvaluationSummary,
@@ -47,7 +48,6 @@ from sentinel_ai.knowledge import (
     get_agent,
     get_map,
     get_mistake_entry,
-    search_knowledge_pillars,
 )
 from sentinel_ai.persistence import (
     AgentRole,
@@ -105,6 +105,16 @@ from sentinel_ai.riot import (
     SyncSummary,
 )
 from sentinel_ai.ui.workers import FunctionWorker
+from sentinel_ai.voice import (
+    GeminiTtsService,
+    MicrophoneRecorder,
+    VoiceCoachConversationService,
+    VoiceConversationTurn,
+    VoiceInputError,
+    check_coaching_scope,
+    format_finding_speech,
+    format_match_summary_speech,
+)
 
 logger = logging.getLogger("sentinel_ai.ui.state")
 
@@ -170,6 +180,8 @@ class AppController(QObject):
     analysis_progress = Signal(bool, int, str)
     analysis_completed = Signal(str)
     audio_state_changed = Signal()
+    mic_state_changed = Signal(bool, str)
+    voice_synthesis_changed = Signal(bool, str)
 
     def __init__(
         self,
@@ -211,6 +223,16 @@ class AppController(QObject):
         )
         self._riot_provider_override = riot_provider
         self._pending_oauth_state: str | None = None
+
+        self.tts_service = GeminiTtsService(
+            audio_dir=paths.audio_dir,
+            audio_repo=self.audio_repo,
+        )
+        self.voice_conversation = VoiceCoachConversationService(tts_service=self.tts_service)
+        self.mic_recorder = MicrophoneRecorder()
+        self._voice_cancel_event: threading.Event | None = None
+        self._is_synthesizing_voice = False
+        self._active_mic_report_id: str | None = None
 
         self.analysis_service = analysis_service or PostMatchAnalysisService(
             paths=paths,
@@ -888,6 +910,15 @@ class AppController(QObject):
                 f"({len(result.report.mistakes)} mistake(s), "
                 f"{result.report.token_usage.total_tokens:,} tokens).",
             )
+            if (
+                self._settings.auto_generate_voice
+                and self.has_api_key()
+                and not self._settings.local_only_mode
+            ):
+                self.request_voice_generation(
+                    result.report.id,
+                    autoplay_override=self._settings.auto_play_voice,
+                )
 
         def _on_err(msg: str) -> None:
             self._active_workers.discard(worker)
@@ -1068,12 +1099,83 @@ class AppController(QObject):
             self._media_player.play()
 
     def stop_audio_playback(self) -> None:
+        if self._voice_cancel_event is not None and self._is_synthesizing_voice:
+            self._voice_cancel_event.set()
+            self.voice_synthesis_changed.emit(False, "Voice request cancelled")
         self._media_player.stop()
+        self.audio_state_changed.emit()
+
+    def replay_audio_playback(self) -> None:
+        if self._current_audio_asset is None:
+            self.toast_requested.emit(
+                "info",
+                "No Voice Asset Selected",
+                "Generate or select a coaching voice clip first.",
+            )
+            return
+        self._apply_audio_settings(self._settings)
+        self._media_player.setPosition(0)
+        self._media_player.play()
+        self.audio_state_changed.emit()
+
+    def set_audio_volume_live(self, volume_pct: int) -> None:
+        clamped = max(0, min(100, int(volume_pct)))
+        if clamped != self._settings.audio_volume:
+            self.save_settings(self._settings.model_copy(update={"audio_volume": clamped}))
+
+    def set_speaking_speed_live(self, speed: float) -> None:
+        clamped = max(0.5, min(2.0, round(float(speed), 2)))
+        if clamped != self._settings.speaking_speed:
+            self.save_settings(self._settings.model_copy(update={"speaking_speed": clamped}))
+
+    def set_auto_play_voice(self, enabled: bool) -> None:
+        if enabled != self._settings.auto_play_voice:
+            self.save_settings(self._settings.model_copy(update={"auto_play_voice": enabled}))
 
     def seek_audio_ms(self, position_ms: int) -> None:
         self._media_player.setPosition(max(0, position_ms))
 
-    def request_voice_generation(self, report_id: str) -> None:
+    def speak_finding_async(
+        self,
+        report_id: str,
+        card: CoachingFindingCard,
+        *,
+        client_factory_override: Any | None = None,
+    ) -> None:
+        script = format_finding_speech(card)
+        self.request_voice_generation(
+            report_id,
+            script_override=script,
+            label=f"Feedback: {card.title[:36]}",
+            autoplay_override=True,
+            client_factory_override=client_factory_override,
+        )
+
+    def cleanup_voice_cache(self) -> int:
+        active = self._current_audio_asset.file_path if self._current_audio_asset else None
+        stats = self.tts_service.cleanup_cache(
+            max_age_days=self._settings.voice_cache_max_age_days,
+            max_total_mb=self._settings.voice_cache_max_mb,
+            active_file_path=active,
+        )
+        self.data_changed.emit()
+        self.toast_requested.emit(
+            "info",
+            "Voice Audio Cache Cleaned",
+            f"Removed {stats.files_removed} stale clip(s) "
+            f"({self.format_bytes(stats.bytes_freed)} freed).",
+        )
+        return stats.files_removed
+
+    def request_voice_generation(
+        self,
+        report_id: str,
+        *,
+        script_override: str | None = None,
+        label: str = "Match Summary Debrief",
+        autoplay_override: bool | None = None,
+        client_factory_override: Any | None = None,
+    ) -> None:
         if self.is_recording:
             self.toast_requested.emit(
                 "warning",
@@ -1088,24 +1190,111 @@ class AppController(QObject):
                 "Disable Local-Only Mode in AI Settings to synthesize Gemini TTS audio.",
             )
             return
-        if not self.has_api_key():
-            self.toast_requested.emit(
-                "warning",
-                "Gemini API Key Required",
-                "Configure your Gemini API key in AI Settings to synthesize coaching voice.",
-            )
-            self.navigation_requested.emit("ai_settings", "")
-            return
+        api_key = ""
+        if client_factory_override is None:
+            if not self.has_api_key():
+                self.toast_requested.emit(
+                    "warning",
+                    "Gemini API Key Required",
+                    "Configure your Gemini API key in AI Settings to synthesize coaching voice.",
+                )
+                self.navigation_requested.emit("ai_settings", "")
+                return
+            api_key = self.credentials.get_gemini_api_key() or ""
+
         report = self.analyses_repo.get_report(report_id)
         if report is None:
             return
-        self.toast_requested.emit(
-            "info",
-            "Voice Synthesis Queued (Stage 5)",
-            f"Ready to synthesize with {self._settings.tts_model} "
-            f"(voice: {self._settings.tts_voice}). "
-            "Live Gemini TTS audio synthesis arrives in Stage 5.",
+
+        # Support interrupting an ongoing generation/playback cleanly
+        if self._voice_cancel_event is not None and self._is_synthesizing_voice:
+            self._voice_cancel_event.set()
+        self._media_player.stop()
+
+        settings_snap = self._settings
+        should_autoplay = (
+            settings_snap.auto_play_voice if autoplay_override is None else autoplay_override
         )
+        cancel_ev = threading.Event()
+        self._voice_cancel_event = cancel_ev
+        self._is_synthesizing_voice = True
+        self.loading_changed.emit(True, f"Synthesizing coach voice ({label})...")
+        self.voice_synthesis_changed.emit(True, f"Generating {label}...")
+
+        tts = (
+            GeminiTtsService(
+                audio_dir=self.paths.audio_dir,
+                audio_repo=self.audio_repo,
+                client_factory=client_factory_override,
+            )
+            if client_factory_override is not None
+            else self.tts_service
+        )
+
+        def _synth() -> CoachingAudioAsset:
+            if script_override is not None:
+                spoken_text = script_override
+            else:
+                ctx = self.context_engine.build_context()
+                profile = self.get_profile()
+                eval_summary = self.coaching_engine.evaluate_match(
+                    report, profile, competitive_context=ctx
+                )
+                spoken_text = format_match_summary_speech(
+                    report=report,
+                    evaluation=eval_summary,
+                    profile=profile,
+                    competitive_context=ctx,
+                )
+
+            asset = tts.synthesize_speech(
+                report_id=report.id,
+                script_text=spoken_text,
+                api_key=api_key,
+                model_id=settings_snap.tts_model,
+                voice_name=settings_snap.tts_voice,
+                style=settings_snap.tts_style,
+                speaking_speed=settings_snap.speaking_speed,
+                cancel_event=cancel_ev,
+            )
+            tts.cleanup_cache(
+                max_age_days=settings_snap.voice_cache_max_age_days,
+                max_total_mb=settings_snap.voice_cache_max_mb,
+                active_file_path=asset.file_path,
+            )
+            return asset
+
+        def _on_ok(res: object) -> None:
+            self._is_synthesizing_voice = False
+            self._voice_cancel_event = None
+            self.loading_changed.emit(False, "")
+            self.voice_synthesis_changed.emit(False, "")
+            assert isinstance(res, CoachingAudioAsset)
+            self.load_audio_asset(res, autoplay=should_autoplay)
+            self.data_changed.emit()
+            self.toast_requested.emit(
+                "success",
+                "Coach Voice Ready",
+                f"Prepared '{label}' ({res.voice_name}, {res.duration_seconds:.1f}s).",
+            )
+
+        def _on_err(msg: str) -> None:
+            self._is_synthesizing_voice = False
+            self._voice_cancel_event = None
+            self.loading_changed.emit(False, "")
+            self.voice_synthesis_changed.emit(False, "")
+            if "cancel" in msg.lower():
+                self.toast_requested.emit("info", "Voice Cancelled", "TTS generation cancelled.")
+            elif "already in progress" in msg.lower():
+                self.toast_requested.emit("info", "Already Generating", msg)
+            else:
+                self.toast_requested.emit(
+                    "warning",
+                    "Voice Synthesis Unavailable",
+                    f"Could not generate voice audio; written coaching remains available. ({msg})",
+                )
+
+        self._run_worker(_synth, _on_ok, _on_err)
 
     def _on_media_error(self, _error: object, error_string: str) -> None:
         if error_string:
@@ -1494,7 +1683,15 @@ class AppController(QObject):
     def list_qa_for_report(self, report_id: str) -> list[CoachingQAEntry]:
         return self.workspace_repo.list_qa_for_report(report_id)
 
-    def ask_coaching_question_async(self, report_id: str, question: str) -> None:
+    def ask_coaching_question_async(
+        self,
+        report_id: str,
+        question: str,
+        *,
+        speak_reply: bool = False,
+        qa_client_override: Any | None = None,
+        tts_client_factory_override: Any | None = None,
+    ) -> None:
         cleaned_q = question.strip()
         if not cleaned_q:
             return
@@ -1506,6 +1703,11 @@ class AppController(QObject):
             )
             return
 
+        allowed, refusal_msg = check_coaching_scope(cleaned_q)
+        if not allowed and refusal_msg:
+            self.toast_requested.emit("info", "Coaching Scope Boundary", refusal_msg)
+            return
+
         report = self.analyses_repo.get_report(report_id)
         if report is None:
             self.toast_requested.emit(
@@ -1515,71 +1717,114 @@ class AppController(QObject):
             )
             return
 
-        use_gemini = self.has_api_key() and not self._settings.local_only_mode
-        api_key = self.credentials.get_gemini_api_key() if use_gemini else None
-        model_id = self._settings.analysis_model
+        # Interrupt previous voice reply when a new question arrives
+        self._media_player.stop()
+        if self._voice_cancel_event is not None and self._is_synthesizing_voice:
+            self._voice_cancel_event.set()
+
+        use_gemini = (
+            qa_client_override is not None
+            or (self.has_api_key() and not self._settings.local_only_mode)
+        )
+        api_key = (
+            (self.credentials.get_gemini_api_key() if self.has_api_key() else "")
+            if use_gemini
+            else None
+        )
+        settings_snap = self._settings
 
         self.loading_changed.emit(True, "Preparing evidence-based coaching answer...")
 
-        def _answer() -> CoachingQAEntry:
+        def _answer() -> VoiceConversationTurn:
             custom_notes = self.knowledge_repo.list_entries()
-            relevant_pillars = search_knowledge_pillars(cleaned_q, limit=2)
             comp_ctx = self.context_engine.build_context()
-            if api_key:
+            previous_report = self._find_previous_report(report)
+            answer_text = ""
+            source_mode: str = "report_context"
+
+            if use_gemini and (api_key or qa_client_override is not None):
                 try:
-                    system_prompt = (
-                        "You are SENTINEL AI, a calm, analytical, professional VALORANT coach. "
-                        "Communicate in clear, constructive English without meaningless praise or "
-                        "insults. Distinguish observable facts, coaching interpretations, and "
-                        "uncertainties. Never judge a decision using hidden info unavailable "
-                        "to the player at that moment, and never invent pro quotes, stats, or "
-                        "unseen timestamps. Adapt explanations to player rank without ignoring "
-                        "actual gameplay evidence."
+                    sys_prompt, prompt = self.voice_conversation.build_coaching_prompt(
+                        question=cleaned_q,
+                        report=report,
+                        previous_report=previous_report,
+                        competitive_context=comp_ctx,
+                        custom_notes=custom_notes,
+                        report_summary_text=self._serialize_report_for_qa(report),
                     )
-                    report_summary = self._serialize_report_for_qa(report)
-                    kb_block = "\n".join(
-                        f"- {p.topic_title}: {p.summary} ({'; '.join(p.key_principles[:2])})"
-                        for p in relevant_pillars
+                    adapter = (
+                        qa_client_override
+                        if qa_client_override is not None
+                        else GeminiClientAdapter(api_key or "")
                     )
-                    notes_block = "\n".join(
-                        f"- [{n.source}] {n.title}: {n.content[:300]}"
-                        for n in custom_notes[:4]
-                    )
-                    prompt = (
-                        f"{comp_ctx.to_prompt_block()}\n\n"
-                        f"Match Report Context:\n{report_summary}\n\n"
-                        f"Competitive Coaching Principles:\n{kb_block}\n\n"
-                        + (f"Player Reference Notes:\n{notes_block}\n\n" if notes_block else "")
-                        + f"Player Question: {cleaned_q}"
-                    )
-                    resp = GeminiClientAdapter(api_key).answer_coaching_question(
-                        model=model_id,
-                        system_instruction=system_prompt,
+                    answer_text = self.voice_conversation.answer_with_gemini_sdk(
+                        api_key=api_key or "mock",
+                        model=settings_snap.analysis_model,
+                        system_instruction=sys_prompt,
                         prompt=prompt,
+                        adapter=adapter,
                     )
-                    return self.workspace_repo.add_qa_entry(
-                        CoachingQAEntry(
-                            report_id=report.id,
-                            question=cleaned_q,
-                            answer=resp.text,
-                            source_mode="gemini",
-                        )
-                    )
+                    source_mode = "gemini"
                 except Exception as exc:
                     logger.warning("Falling back to local report Q&A after Gemini error: %s", exc)
 
-            local_answer = self._build_local_report_answer(report, cleaned_q)
-            return self.workspace_repo.add_qa_entry(
+            if not answer_text:
+                answer_text = self._build_local_report_answer(
+                    report,
+                    cleaned_q,
+                    previous_report=previous_report,
+                )
+
+            qa_entry = self.workspace_repo.add_qa_entry(
                 CoachingQAEntry(
                     report_id=report.id,
                     question=cleaned_q,
-                    answer=local_answer,
-                    source_mode="report_context",
+                    answer=answer_text,
+                    source_mode=source_mode,  # type: ignore[arg-type]
                 )
             )
+            audio_asset = None
+            tts_err = None
+            if speak_reply and (api_key or tts_client_factory_override is not None):
+                conv = (
+                    VoiceCoachConversationService(
+                        tts_service=GeminiTtsService(
+                            audio_dir=self.paths.audio_dir,
+                            audio_repo=self.audio_repo,
+                            client_factory=tts_client_factory_override,
+                        )
+                    )
+                    if tts_client_factory_override is not None
+                    else self.voice_conversation
+                )
+                audio_asset, tts_err = conv.synthesize_reply_audio(
+                    report_id=report.id,
+                    answer_text=answer_text,
+                    api_key=api_key or "mock",
+                    tts_model=settings_snap.tts_model,
+                    voice_name=settings_snap.tts_voice,
+                    style=settings_snap.tts_style,
+                    speaking_speed=settings_snap.speaking_speed,
+                )
+            return VoiceConversationTurn(
+                question=cleaned_q,
+                answer_text=answer_text,
+                qa_entry=qa_entry,
+                audio_asset=audio_asset,
+                tts_error=tts_err,
+            )
 
-        def _on_ok(_entry: object) -> None:
+        def _on_ok(res: object) -> None:
             self.loading_changed.emit(False, "")
+            assert isinstance(res, VoiceConversationTurn)
+            if res.audio_asset is not None:
+                self.load_audio_asset(res.audio_asset, autoplay=True)
+            elif res.tts_error:
+                self.toast_requested.emit(
+                    "warning",
+                    "Voice Reply Unavailable",
+                    f"Written coaching reply saved, but TTS failed: {res.tts_error}",
+                )
             self.data_changed.emit()
 
         def _on_err(msg: str) -> None:
@@ -1587,6 +1832,128 @@ class AppController(QObject):
             self.toast_requested.emit("error", "Coaching Q&A Error", msg)
 
         self._run_worker(_answer, _on_ok, _on_err)
+
+    def toggle_mic_voice_question(
+        self,
+        report_id: str,
+        *,
+        speak_reply: bool = True,
+    ) -> bool:
+        """Start or stop microphone capture for spoken coach Q&A."""
+        if self.is_recording:
+            self.toast_requested.emit(
+                "warning",
+                "Live Capture Active",
+                "Voice coach conversation is disabled while recording a match.",
+            )
+            return False
+
+        if self.mic_recorder.is_recording:
+            target_report = self._active_mic_report_id or report_id
+            self._active_mic_report_id = None
+            try:
+                wav_path = self.mic_recorder.stop()
+            except VoiceInputError as exc:
+                self.mic_state_changed.emit(False, str(exc))
+                self.toast_requested.emit("warning", "Microphone Error", str(exc))
+                return False
+            self.mic_state_changed.emit(False, "Transcribing...")
+            self.ask_voice_audio_async(target_report, wav_path, speak_reply=speak_reply)
+            return False
+
+        # Starting mic capture interrupts active coach speech
+        self._media_player.stop()
+        if not self.analyses_repo.get_report(report_id):
+            self.toast_requested.emit(
+                "warning",
+                "No Match Report Selected",
+                "Select an analyzed match report first.",
+            )
+            return False
+        if self._settings.local_only_mode or not self.has_api_key():
+            self.toast_requested.emit(
+                "warning",
+                "Gemini API Required for Mic Speech-to-Text",
+                "Configure your Gemini API key (with Local-Only Mode off) to speak questions, "
+                "or type your question directly below.",
+            )
+            return False
+
+        temp_wav = self.paths.audio_dir / f"mic_query_{new_id()[:8]}.wav"
+        try:
+            self.mic_recorder.start(
+                temp_wav,
+                preferred_device_name=self._settings.audio_input_device,
+            )
+            self._active_mic_report_id = report_id
+            self.mic_state_changed.emit(True, "Listening... Click again to send")
+            return True
+        except VoiceInputError as exc:
+            self.mic_state_changed.emit(False, "Mic unavailable")
+            self.toast_requested.emit("warning", "Microphone Unavailable", str(exc))
+            return False
+
+    def ask_voice_audio_async(
+        self,
+        report_id: str,
+        audio_path: Path,
+        *,
+        speak_reply: bool = True,
+        stt_client_factory_override: Any | None = None,
+        qa_client_override: Any | None = None,
+        tts_client_factory_override: Any | None = None,
+    ) -> None:
+        """Transcribe spoken WAV audio and execute a spoken + written coach reply."""
+        api_key = (
+            self.credentials.get_gemini_api_key()
+            if (self.has_api_key() and stt_client_factory_override is None)
+            else "mock"
+        )
+        stt_model = self._settings.transcription_model
+        self.loading_changed.emit(True, "Transcribing your coaching question...")
+
+        def _transcribe() -> str:
+            conv = (
+                VoiceCoachConversationService(
+                    tts_service=self.tts_service,
+                    client_factory=stt_client_factory_override,
+                )
+                if stt_client_factory_override is not None
+                else self.voice_conversation
+            )
+            try:
+                return conv.transcribe_question_audio(
+                    audio_path=audio_path,
+                    api_key=api_key or "",
+                    transcription_model=stt_model,
+                )
+            finally:
+                audio_path.unlink(missing_ok=True)
+
+        def _on_transcribed(res: object) -> None:
+            self.loading_changed.emit(False, "")
+            transcript = str(res)
+            self.ask_coaching_question_async(
+                report_id,
+                transcript,
+                speak_reply=speak_reply,
+                qa_client_override=qa_client_override,
+                tts_client_factory_override=tts_client_factory_override,
+            )
+
+        def _on_err(msg: str) -> None:
+            self.loading_changed.emit(False, "")
+            self.mic_state_changed.emit(False, "Idle")
+            self.toast_requested.emit("warning", "Voice Transcription Error", msg)
+
+        self._run_worker(_transcribe, _on_transcribed, _on_err)
+
+    def _find_previous_report(self, current: MatchAnalysisReport) -> MatchAnalysisReport | None:
+        reports = self.analyses_repo.list_reports(limit=50)
+        for idx, rep in enumerate(reports):
+            if rep.id == current.id and idx + 1 < len(reports):
+                return reports[idx + 1]
+        return None
 
     @staticmethod
     def _serialize_report_for_qa(report: MatchAnalysisReport) -> str:
@@ -1612,7 +1979,29 @@ class AppController(QObject):
         return "\n".join(lines)
 
     @staticmethod
-    def _build_local_report_answer(report: MatchAnalysisReport, question: str) -> str:
+    def _build_local_report_answer(
+        report: MatchAnalysisReport,
+        question: str,
+        *,
+        previous_report: MatchAnalysisReport | None = None,
+    ) -> str:
+        lowered_q = question.lower()
+        if ("previous" in lowered_q or "compare" in lowered_q) and previous_report is not None:
+            ch_delta = (
+                report.skill_scores.crosshair_placement
+                - previous_report.skill_scores.crosshair_placement
+            )
+            pos_delta = report.skill_scores.positioning - previous_report.skill_scores.positioning
+            util_delta = (
+                report.skill_scores.utility_usage - previous_report.skill_scores.utility_usage
+            )
+            return (
+                f"Match Comparison ({previous_report.map_name}/{previous_report.agent_name} vs "
+                f"{report.map_name}/{report.agent_name}): Crosshair {ch_delta:+.0f}, "
+                f"Positioning {pos_delta:+.0f}, Utility {util_delta:+.0f}. "
+                f"Current focus: {report.executive_summary}"
+            )
+
         tokens = {w.lower() for w in re.findall(r"[a-zA-Z0-9_]+", question) if len(w) > 2}
         matched_mistakes = []
         for mistake in report.mistakes:
@@ -1726,6 +2115,9 @@ class AppController(QObject):
     # ------------------------------------------------------------------
     def shutdown(self) -> None:
         self._recording_timer.stop()
+        if self._voice_cancel_event is not None:
+            self._voice_cancel_event.set()
+        self.mic_recorder.cancel()
         self._media_player.stop()
         if self.is_recording:
             try:

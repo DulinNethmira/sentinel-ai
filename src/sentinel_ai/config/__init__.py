@@ -8,6 +8,7 @@ from sentinel_ai.config.paths import AppPaths, default_data_root
 from sentinel_ai.config.settings import (
     ANALYSIS_MODEL_CHOICES,
     DEFAULT_ANALYSIS_MODEL,
+    DEFAULT_TRANSCRIPTION_MODEL,
     DEFAULT_TTS_MODEL,
     TTS_MODEL_CHOICES,
     AnalysisModelId,
@@ -24,6 +25,7 @@ from sentinel_ai.config.settings import (
 __all__ = [
     "ANALYSIS_MODEL_CHOICES",
     "DEFAULT_ANALYSIS_MODEL",
+    "DEFAULT_TRANSCRIPTION_MODEL",
     "DEFAULT_TTS_MODEL",
     "TTS_MODEL_CHOICES",
     "AnalysisModelId",
