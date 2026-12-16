@@ -87,17 +87,18 @@ Verified against official Google Gemini API documentation and the `google-genai`
 | Package | Responsibility | Current Status |
 | :--- | :--- | :--- |
 | `config/` | App paths (`%LOCALAPPDATA%\SentinelAI`), JSON settings (`AppSettings`, `SettingsStore`), rotating log + key redaction (`SecretRedactingFilter`), Windows Credential Manager (`CredentialManager`). | **Implemented (Stage 1)** |
-| `persistence/` | Pydantic v2 domain models, SQLite WAL database manager with `schema_migrations`, typed repositories (`RecordingRepository`, `AnalysisRepository`, `AudioRepository`, `ProfileRepository`). | **Implemented (Stage 1)** |
-| `knowledge/` | Curated VALORANT maps, agents & roles, economy rules, 16:9 HUD regions, and mistake taxonomy (`MECH_*`, `TAC_*`, `ECON_*`). | **Implemented (Stage 1)** |
-| `capture/` | Windows display/window enumeration (`EnumDisplayMonitors`, DPI-aware bounds). | Planned (Stage 2) |
-| `recording/` | FFmpeg subprocess manager (`ddagrab` primary, `gdigrab` fallback), hardware encoder probing (`h264_nvenc`, `h264_amf`, `h264_qsv`, `libx264`), graceful MP4 finalize. | Planned (Stage 2) |
-| `preprocessing/` | `ffprobe` metadata probing, upload proxy transcoding, OpenCV motion/scene keyframe extraction, thumbnail generation. | Planned (Stage 3) |
-| `gemini/` | Isolated `google-genai` client wrapper, `Files API` upload/poll/cleanup, Interactions API multimodal + TTS calls, retry/backoff. | Planned (Stage 4) |
-| `analysis/` | Post-match analysis orchestrator combining preprocessed video, knowledge context, and player history into validated `MatchAnalysisReport`s. | Planned (Stage 4) |
-| `coaching/` | Severity ranking, cross-match mistake correlation, drill recommendations, spoken script chunking (< 8,192 TTS tokens). | Planned (Stage 4) |
-| `profile/` | Longitudinal player skill trend updater and recurring weakness tracker. | Planned (Stage 4) |
-| `voice/` | Gemini TTS (`gemini-3.8-flash-tts`) synthesis, local WAV caching, async playback via `PySide6.QtMultimedia`. | Planned (Stage 5) |
-| `ui/` | PySide6 Windows desktop UI + `QThreadPool` workers (zero direct `google-genai` or SQL imports). | Planned (Stage 6) |
+| `persistence/` | Pydantic v2 domain models, SQLite WAL database manager with `schema_migrations` (v6), typed repositories (`RecordingRepository`, `AnalysisRepository`, `AudioRepository`, `ProfileRepository`, `CoachingWorkspaceRepository`, `KnowledgeRepository`, `CompetitiveProfileRepository`, `RiotMatchRepository`). | **Implemented (Stage 1 + v2–v6)** |
+| `knowledge/` | Curated VALORANT maps, agents & roles, economy rules, 16:9 HUD regions, mistake taxonomy, and 20-pillar competitive coaching curriculum (`curriculum.py`). | **Implemented (Stage 1 + Prompt 5)** |
+| `capture/` | Win32 display/window enumeration (`EnumDisplayMonitors`), WASAPI loopback device discovery, and runtime encoder/FPS/resolution validation. | **Implemented (Stage 2)** |
+| `recording/` | FFmpeg subprocess manager (`ddagrab` primary, `gdigrab` fallback), runtime encoder probing (`h264_nvenc`, `h264_qsv`, `h264_amf`, `libx264`), WASAPI loopback audio recorder (`PyAudioWPatch`), fragmented-MP4 crash recovery, `ffprobe`/OpenCV validation. | **Implemented (Stage 2)** |
+| `preprocessing/` | OpenCV timeline/HUD activity sampling, bounded keyframe JPEG extraction, FFmpeg upload proxy transcoding, and cancellation support. | **Implemented (Stage 3)** |
+| `gemini/` | Isolated `google-genai` client wrapper (`Files API` upload/poll/cleanup, `Interactions API` structured JSON + background polling/cancel, retries, Q&A). | **Implemented (Stage 4)** |
+| `analysis/` | Post-match 10-step analysis orchestrator combining preprocessed video, VALORANT knowledge context, and player history into validated `MatchAnalysisReport`s. | **Implemented (Stage 4)** |
+| `coaching/` | Severity/confidence ranking, 6-part finding cards, personalized routines, 6-bracket rank-adaptive framing (`rank_adaptive.py`), `CompetitiveContextEngine`, and spoken debrief script generation. | **Implemented (Stage 4 + Prompts 5 / 5.1)** |
+| `profile/` | Longitudinal `PlayerSkillSnapshot` persistence, multi-match `DevelopmentReport`, and queue-separated `CareerStatsCalculator`. | **Implemented (Stage 4 + Prompts 5 / 5.1)** |
+| `riot/` | Official Riot Games integration architecture (`BackendBrokerRiotProvider`, `RiotSyncService`, strict DTO parsers, env-only deployable `backend_service`, and policy compliance). | **Architecture Implemented (Awaiting Riot Production Approval)** |
+| `voice/` | Gemini TTS (`gemini-3.8-flash-tts`) synthesis & WAV caching (`QtMultimedia` desktop player wired in `ui/`). | Planned (Stage 5) |
+| `ui/` | PySide6 dark-charcoal Windows desktop shell (`SentinelMainWindow`, 8 pages including `CompetitiveProfilePage`, `AppController`, `QThreadPool` workers, `QtMultimedia` player; zero direct `google-genai` or SQL imports). | **Implemented (Stage 6 + Prompts 5 / 5.1)** |
 
 ---
 

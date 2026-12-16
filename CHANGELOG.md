@@ -7,6 +7,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **Riot Account Integration Architecture, Career Statistics & Rank-Adaptive Coaching (`sentinel_ai.riot`, `sentinel_ai.coaching`, `sentinel_ai.profile`, `sentinel_ai.ui`):**
+  - Added `sentinel_ai.riot` provider interface (`RiotDataProvider`, `BackendBrokerRiotProvider`, `RiotSyncService`), documented Riot DTO parsers (`parse_account_me`, `parse_content_catalog`, `parse_matchlist`, `parse_match_dto`, `parse_leaderboard_for_player`), and a separate deployable env-only RSO/API relay (`sentinel_ai.riot.backend_service`) keeping client secrets out of the Windows desktop app.
+  - Added explicit Riot policy compliance handling (`Not Connected`, `Riot Approval Required`, `API Credentials Not Configured`, `Connecting`, `Connected`, `Authentication Expired`, `Disconnected`, `Synchronization Failed`), Windows Credential Manager OAuth token storage (`delete_riot_oauth_tokens` + `purge_imported_riot_data` on disconnect), rate-limit handling, and strict blocking of sync while recording.
+  - Extended SQLite persistence with migration `006` (`competitive_profile`, `riot_match_records`, `riot_sync_history`, `rank_history`, `riot_content_cache`), explicit `DataProvenance`, and manual unverified competitive rank fallback defaulting honestly to `Unranked`.
+  - Added queue-separated `CareerStatsCalculator` computing win rate, K/D, ACS, HS%, ADR (only when genuinely available in telemetry), agent/map splits, coverage windows, and documented formulas without estimating hidden MMR/ELO.
+  - Added configurable 6-bracket rank-adaptive coaching calibration (`rank_adaptive.py`), `CompetitiveContextEngine` (with staleness & small-sample reliability checks and a 7-step reasoning hierarchy where match footage always overrides rank assumptions), and upgraded **Competitive Profile** desktop page (`CompetitiveProfilePage`) + Coaching Centre integration.
+- **Professional VALORANT Coaching Intelligence (`sentinel_ai.knowledge`, `sentinel_ai.coaching`, `sentinel_ai.profile`):**
+  - Expanded `sentinel_ai.knowledge.curriculum` with all 20 competitive coaching pillars (aim fundamentals, crosshair placement, movement, peeking, counter-strafing, duel-taking, positioning, map control, attack/defense strategies, rotations, trading, utility, agent-specific strategies, economy, team coordination, clutches, decision-making, pro fundamentals, and mental discipline) with source and update-date provenance.
+  - Added `KnowledgeRepository` (SQLite migration `005`) supporting personal coaching notes and imported `.md`/`.txt` external reference documents.
+  - Upgraded `CoachingEngine` to evaluate mechanical, tactical, and visible-information decision-making (no hindsight bias), prioritize the top 3 most impactful weaknesses in a structured 6-part feedback format, separate facts/interpretations/uncertainties, and generate targeted 7-field practice routines.
+  - Upgraded `ProfileUpdater.build_development_report()` to track multi-match repeated mistakes, consistent strengths, confirmed improvements (strictly gated on 3+ matches), map/agent weakness splits, mechanical/tactical trends, and training history.
+- **Gemini Multimodal Gameplay Analysis Engine (`sentinel_ai.preprocessing`, `sentinel_ai.gemini`, `sentinel_ai.analysis`, `sentinel_ai.coaching`, `sentinel_ai.profile`):**
+  - OpenCV scene/HUD activity scanning and representative keyframe extraction (`preprocess_recording`) plus FFmpeg proxy normalization and cancellation support (`AnalysisCancelledError`).
+  - `GeminiClientAdapter` using `google-genai` (`Files API` upload/polling/cleanup, `Interactions API` structured JSON output with `response_format`, `agentic`/`static` video processing, background execution polling/cancellation, exponential-backoff retries, and token accounting).
+  - Centralized configurable model registry (`ANALYSIS_MODEL_CHOICES`, defaulting to `gemini-3.8-flash` with `gemini-4-hydrogen`, `gemini-4-neon`, and `gemini-3.5-flash-lite` selectable).
+  - Structured VALORANT analysis schema (`GeminiMatchAnalysisPayload`, SQLite migration v4) tracking map/agent confidence, important timestamps, observable events with evidence sources (`screen_visual`, `minimap_indicator`, `hud_readout`, `audio_cue`, `uncertain`), positive decisions, mechanical/tactical mistakes, uncertain observations, and areas requiring further review.
+  - `PostMatchAnalysisService`, `CoachingEngine`, and `ProfileUpdater` connected directly to `MatchAnalysisPage` with progress tracking, cancellation, and upload confirmation.
+- **PySide6 Desktop Application UI (`sentinel_ai.ui`):**
+  - Dark charcoal desktop shell (`SentinelMainWindow`, `SidebarRail`, `theme.py`, `icons.py`) with 7 main navigation sections: **Dashboard**, **Recording Studio**, **Match Analysis**, **Coaching Centre**, **Player Profile**, **Match History**, and **AI Settings**.
+  - Reusable UI primitives (`CardFrame`, `StatCard`, `StatusBadge`, `EmptyStateWidget`, `LoadingBanner`, `SkillProgressBar`, `SparklineChartWidget`, and floating `ToastManager` alerts).
+  - Centralized `AppController` and `FunctionWorker` (`QThreadPool`) connecting UI views to SQLite repositories, atomic settings, Windows Credential Manager, local video capture/import, `QtMultimedia` audio playback, and grounded coaching Q&A.
+  - Honest data gating across Dashboard and Player Profile (displaying `"No data yet"` / `"No supporting data"` instead of fabricated metrics, and explicitly labelling the coaching score as an app-generated metric rather than an official VALORANT rank).
+- **Display Enumeration & Local Capture (`sentinel_ai.capture`, `sentinel_ai.recording`):**
+  - Win32 monitor (`EnumDisplayMonitors`, `EnumDisplaySettingsW`), visible window, microphone, and Windows WASAPI loopback audio device discovery (`PyAudioWPatch`).
+  - Runtime hardware encoder probing (`h264_nvenc`, `h264_qsv`, `h264_amf`, `libx264`) and resolution/refresh-rate capability validation (30/60/120 FPS, up to 1920×1080+ when supported).
+  - FFmpeg local recording controller (`LocalRecorder` with `ddagrab` primary, `gdigrab` fallback, NVENC low-latency tuning, configurable bitrate, and silence-aligned WASAPI desktop audio muxing).
+  - Fragmented-MP4 live capture, unexpected FFmpeg crash recovery, startup orphaned-session recovery, and `CorruptedMediaError` validation on probe/import.
+  - Strict recording-active guardrail blocking gameplay analysis and live tactical advice while a match is being recorded.
+- **Database Migrations v2–v3 & Extended Settings:**
+  - Added `training_plan_items` and `coaching_qa_entries` tables (`CoachingWorkspaceRepository`), recording `started_at`/`ended_at` timestamps (schema v3), and `AppSettings` fields for bitrate, capture backend, desktop loopback device, and 120 FPS support.
 - **Project Foundation & Packaging (`Stage 1`):**
   - Python 3.12+ package layout (`pyproject.toml`, `src/sentinel_ai/`) covering all 12 modular subsystem boundaries.
   - Application bootstrapper (`sentinel_ai.main.bootstrap`) verifying data paths, settings initialization, database schema migration, and FFmpeg detection.

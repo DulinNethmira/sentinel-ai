@@ -15,7 +15,7 @@ def test_bootstrap_initializes_workspace_and_database(tmp_path: Path) -> None:
     ctx = bootstrap(data_root=str(tmp_path / "app_data"))
 
     try:
-        assert ctx.schema_version == 1
+        assert ctx.schema_version == 6
         assert ctx.paths.database_path.is_file()
         assert ctx.paths.settings_path.is_file()
         assert ctx.paths.recordings_dir.is_dir()

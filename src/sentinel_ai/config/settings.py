@@ -9,6 +9,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 AnalysisModelId = Literal[
+    "gemini-3.8-flash",
     "gemini-4-hydrogen",
     "gemini-4-neon",
     "gemini-3.5-flash-lite",
@@ -17,30 +18,65 @@ TtsModelId = Literal[
     "gemini-3.8-flash-tts",
     "gemini-3.8-flash-lite-tts",
 ]
-QualityPresetName = Literal["performance", "balanced", "high"]
+QualityPresetName = Literal["performance", "balanced", "high", "custom"]
 VideoProcessingMode = Literal["agentic", "static"]
+RecordingResolutionOption = Literal["native", "1920x1080", "1600x900", "1280x720"]
+CaptureBackendPreference = Literal["auto", "ddagrab", "gdigrab"]
+ThinkingLevel = Literal["low", "medium", "high"]
+
+DEFAULT_ANALYSIS_MODEL: AnalysisModelId = "gemini-3.8-flash"
+DEFAULT_TTS_MODEL: TtsModelId = "gemini-3.8-flash-tts"
+
+ANALYSIS_MODEL_CHOICES: tuple[tuple[AnalysisModelId, str], ...] = (
+    ("gemini-3.8-flash", "Gemini 3.8 Flash (Recommended · Multimodal Video)"),
+    ("gemini-4-hydrogen", "Gemini 4 Hydrogen (Balanced Frontier)"),
+    ("gemini-4-neon", "Gemini 4 Neon (Deep Tactical Reasoning)"),
+    ("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite (Fast / Low Cost)"),
+)
+
+TTS_MODEL_CHOICES: tuple[tuple[TtsModelId, str], ...] = (
+    ("gemini-3.8-flash-tts", "Gemini 3.8 Flash TTS (Studio Quality)"),
+    ("gemini-3.8-flash-lite-tts", "Gemini 3.8 Flash-Lite TTS (Low Latency)"),
+)
 
 
 class AppSettings(BaseModel):
     """User-configurable settings stored locally in JSON (never secrets)."""
 
-    capture_fps: int = Field(default=30, ge=15, le=60)
+    capture_fps: int = Field(default=30, ge=15, le=120)
+    recording_resolution: RecordingResolutionOption = "native"
+    preferred_display_id: str | None = None
+    capture_backend: CaptureBackendPreference = "auto"
     quality_preset: QualityPresetName = "balanced"
+    video_bitrate_kbps: int = Field(default=10000, ge=2000, le=50000)
     preferred_encoder: Literal["auto", "h264_nvenc", "h264_amf", "h264_qsv", "libx264"] = "auto"
     capture_audio: bool = True
-    analysis_model: AnalysisModelId = "gemini-4-hydrogen"
+    desktop_audio_device: str | None = None
+    capture_microphone: bool = False
+    audio_input_device: str | None = None
+    analysis_model: AnalysisModelId = DEFAULT_ANALYSIS_MODEL
     video_processing_mode: VideoProcessingMode = "agentic"
-    tts_model: TtsModelId = "gemini-3.8-flash-tts"
+    analysis_thinking_level: ThinkingLevel = "medium"
+    tts_model: TtsModelId = DEFAULT_TTS_MODEL
     tts_voice: str = Field(default="Orus", min_length=1, max_length=128)
     tts_style: str = Field(
         default="confident, analytical, encouraging esports coach",
         min_length=1,
         max_length=256,
     )
+    speaking_speed: float = Field(default=1.0, ge=0.5, le=2.0)
+    audio_volume: int = Field(default=85, ge=0, le=100)
     ffmpeg_path: str | None = None
     recordings_dir_override: str | None = None
     delete_remote_file_after_analysis: bool = True
+    confirm_before_upload: bool = True
+    auto_generate_voice: bool = False
+    local_only_mode: bool = False
+    monthly_token_budget: int = Field(default=2_000_000, ge=0)
     max_upload_resolution: Literal["720p", "1080p"] = "720p"
+    riot_auth_backend_url: str | None = None
+    riot_region: Literal["na", "eu", "ap", "kr", "br", "latam"] = "ap"
+    sync_riot_after_recording: bool = False
 
 
 class SettingsStore:

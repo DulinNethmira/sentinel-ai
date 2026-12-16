@@ -28,6 +28,7 @@ class CredentialManager:
 
     DEFAULT_SERVICE = "SENTINEL_AI"
     GEMINI_KEY_ACCOUNT = "gemini_api_key"
+    RIOT_OAUTH_ACCOUNT = "riot_oauth_tokens"
 
     def __init__(
         self,
@@ -82,4 +83,43 @@ class CredentialManager:
         except KeyringError as exc:
             raise CredentialBackendError(
                 f"Failed to delete API key from Windows Credential Manager: {exc}"
+            ) from exc
+
+    def set_riot_oauth_tokens(self, serialized_tokens: str) -> None:
+        """Securely store RSO OAuth tokens (never passwords or cookies) in OS keyring."""
+        cleaned = serialized_tokens.strip()
+        if not cleaned:
+            raise ValueError("Token payload must not be empty.")
+        try:
+            self._backend.set_password(self._service_name, self.RIOT_OAUTH_ACCOUNT, cleaned)
+            logger.info("Stored Riot OAuth token bundle in OS credential manager.")
+        except KeyringError as exc:
+            raise CredentialBackendError(
+                f"Failed to save Riot OAuth tokens to Windows Credential Manager: {exc}"
+            ) from exc
+
+    def get_riot_oauth_tokens(self) -> str | None:
+        """Retrieve serialized RSO OAuth token bundle, or None if not connected."""
+        try:
+            value = self._backend.get_password(self._service_name, self.RIOT_OAUTH_ACCOUNT)
+        except KeyringError as exc:
+            raise CredentialBackendError(
+                f"Failed to read Riot OAuth tokens from Windows Credential Manager: {exc}"
+            ) from exc
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
+
+    def delete_riot_oauth_tokens(self) -> bool:
+        """Remove stored Riot OAuth tokens cleanly on disconnect."""
+        try:
+            self._backend.delete_password(self._service_name, self.RIOT_OAUTH_ACCOUNT)
+            logger.info("Deleted Riot OAuth tokens from OS credential manager.")
+            return True
+        except PasswordDeleteError:
+            return False
+        except KeyringError as exc:
+            raise CredentialBackendError(
+                f"Failed to delete Riot OAuth tokens from Windows Credential Manager: {exc}"
             ) from exc

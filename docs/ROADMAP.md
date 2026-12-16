@@ -16,27 +16,33 @@ Status legend:
 - [x] Implement `sentinel_ai.knowledge`: VALORANT competitive agents, maps, economy rules, HUD regions, and standardized mistake taxonomy.
 - [x] Verify Stage 1 with `ruff check` and `pytest` (13/13 tests passing).
 
-## Stage 2 — Display Enumeration & Local Recording Engine *(Planned — Next)*
-- [ ] Implement `sentinel_ai.capture`: Windows monitor & window enumeration (`EnumDisplayMonitors`, DPI-aware coordinates) and `CaptureSource` selection.
-- [ ] Implement `sentinel_ai.recording`: FFmpeg subprocess controller (`ddagrab` primary, `gdigrab` fallback), encoder probing (`h264_nvenc`, `h264_amf`, `h264_qsv`, `libx264`), audio loopback discovery, quality presets, and graceful MP4 finalization.
-- [ ] Verify with unit tests + live short desktop recording test verified via `ffprobe` and OpenCV.
+## Stage 2 — Display Enumeration & Local Recording Engine *(Completed)*
+- [x] Implement `sentinel_ai.capture`: Win32 monitor & window enumeration (`EnumDisplayMonitors`, refresh rate detection), WASAPI loopback discovery, and runtime encoder/FPS/resolution capability validation.
+- [x] Implement `sentinel_ai.recording`: FFmpeg subprocess controller (`ddagrab` primary, `gdigrab` fallback), runtime encoder probing (`h264_nvenc`, `h264_qsv`, `h264_amf`, `libx264`), configurable bitrate/presets, silence-aligned WASAPI desktop audio muxing, fragmented MP4 crash recovery, and corrupted-file handling.
+- [x] Verify with live desktop recording, capability validation, audio loopback, corruption handling, and crash-recovery tests (`pytest`).
 
-## Stage 3 — Post-Match Video Preprocessing Pipeline *(Planned)*
-- [ ] Implement `sentinel_ai.preprocessing`: `ffprobe` metadata probing, upload-proxy resolution/bitrate normalization, OpenCV motion/scene keyframe extraction, round-clip trimming, and thumbnail generation.
-- [ ] Verify with synthetic video integration tests.
+## Stage 3 — Post-Match Video Preprocessing Pipeline *(Completed)*
+- [x] Implement `sentinel_ai.preprocessing`: upload-proxy resolution/bitrate normalization, OpenCV motion/scene/HUD keyframe extraction, activity segment detection, and cancellation support.
+- [x] Verify with synthetic video and cancellation integration tests.
 
-## Stage 4 — Gemini Integration, Analysis & Coaching Intelligence *(Planned)*
-- [ ] Implement `sentinel_ai.gemini`: isolated `google-genai` client (`Files API` upload/poll/delete, `Interactions API` structured JSON output, retries, token usage tracking).
-- [ ] Implement `sentinel_ai.analysis`, `sentinel_ai.coaching`, and `sentinel_ai.profile`: evidence-backed `MatchAnalysisReport` generation, severity ranking, cross-match trend correlation, skill snapshot updates, and spoken debrief script generation.
-- [ ] Verify with mocked SDK contract tests + optional live key integration test.
+## Stage 4 — Gemini Integration, Analysis & Coaching Intelligence *(Completed)*
+- [x] Implement `sentinel_ai.gemini`: isolated `google-genai` client (`Files API` upload/poll/delete, `Interactions API` structured JSON output, background execution/cancellation, retries, token usage tracking) with configurable model registry defaulting to `gemini-3.8-flash`.
+- [x] Implement `sentinel_ai.analysis`, `sentinel_ai.coaching`, and `sentinel_ai.profile`: evidence-backed `MatchAnalysisReport` generation, severity ranking, cross-match trend correlation, skill snapshot updates, and spoken debrief script generation.
+- [x] Verify with mocked SDK contract tests, corrupted-input tests, and real local-recorded MP4 end-to-end pipeline verification.
 
-## Stage 5 — Gemini TTS Voice Generation & Desktop Playback *(Planned)*
-- [ ] Implement `sentinel_ai.voice`: `gemini-3.8-flash-tts` (`v1beta`) synthesis with `speech_metadata`, local WAV caching, and async playback via `PySide6.QtMultimedia`.
-- [ ] Verify WAV integrity, chunking under 8,192 input tokens, and playback state tests.
+## Stage 4.5 — Professional Coach Intelligence, Competitive Profile & Riot Architecture *(Completed Architecture / Riot Approval Pending)*
+- [x] Implement 20-pillar VALORANT curriculum, user knowledge notes/imports, 6-part feedback cards, 7-field personalized drills, and 3+ match improvement gating.
+- [x] Implement `PlayerCompetitiveProfile`, SQLite v6 persistence, manual unverified rank editor fallback, queue-separated `CareerStatsCalculator`, 6-bracket rank-adaptive reasoning, and `CompetitiveContextEngine`.
+- [x] Implement `sentinel_ai.riot` official DTO parsers, RSO provider interface, async `RiotSyncService` with recording-active guard, and separately deployable server broker (`backend_service`).
+- [!] Live Riot Account OAuth & `VAL-*` endpoint verification — **blocked pending official Riot Production Application Approval & RSO client credentials**.
 
-## Stage 6 — PySide6 Desktop Application UI *(Planned)*
-- [ ] Implement `sentinel_ai.ui`: dark tactical Windows desktop shell (Capture Dashboard, Match Library & Evidence Report Viewer, Coach Audio Player, Player Profile Trends, Settings / Credential Dialog) backed by `QThreadPool` workers.
-- [ ] Verify with `pytest-qt` widget/signal tests and interactive desktop launch verification.
+## Stage 5 — Gemini TTS Voice Generation & Desktop Playback *(Partial — Local WAV Playback Implemented)*
+- [x] Wire `PySide6.QtMultimedia` (`QMediaPlayer` + `QAudioOutput`) playback, seek, volume, and speaking speed controls in Coaching Centre.
+- [ ] Implement `sentinel_ai.voice`: `gemini-3.8-flash-tts` (`v1beta`) synthesis with `speech_metadata`, local WAV caching, and chunking under 8,192 input tokens.
+
+## Stage 6 — PySide6 Desktop Application UI *(Completed)*
+- [x] Implement `sentinel_ai.ui`: dark charcoal 8-section desktop shell (`Dashboard`, `Recording Studio`, `Match Analysis`, `Coaching Centre`, `Player Profile`, `Competitive Profile`, `Match History`, `AI Settings`) backed by `QThreadPool` workers, persistent SQLite v6 workspace, and Windows Credential Manager integration.
+- [x] Verify with `pytest-qt` widget/signal/persistence tests and desktop application launch verification.
 
 ## Stage 7 — Windows Packaging & Performance Verification *(Planned)*
 - [ ] Configure `pyinstaller` Windows build (`SENTINEL_AI.exe`), bundle assets/FFmpeg handling, and benchmark recording overhead on target Windows hardware.

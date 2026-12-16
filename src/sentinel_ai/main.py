@@ -1,7 +1,8 @@
-"""Application bootstrap and Stage 1 environment diagnostics."""
+"""Application bootstrap and desktop entry point for SENTINEL AI."""
 
 from __future__ import annotations
 
+import argparse
 import shutil
 import sys
 from dataclasses import dataclass
@@ -62,15 +63,37 @@ def bootstrap(data_root: str | None = None) -> BootstrapContext:
     )
 
 
-def main() -> int:
-    """Run foundation health check (full desktop UI launches here in Stage 6)."""
-    ctx = bootstrap()
+def _print_diagnostics(ctx: BootstrapContext) -> None:
     print(f"{__app_name__} v{__version__} foundation initialized.")
     print(f"Data directory : {ctx.paths.root}")
     print(f"Database       : {ctx.paths.database_path} (schema v{ctx.schema_version})")
     print(f"FFmpeg         : {ctx.ffmpeg_executable or 'NOT FOUND'}")
     print(f"API Key stored : {'Yes' if ctx.credentials.has_gemini_api_key() else 'No'}")
-    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Launch the SENTINEL AI desktop application (or run --check diagnostics)."""
+    parser = argparse.ArgumentParser(prog="sentinel-ai", description="SENTINEL AI Desktop Coach")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Initialize data directory and print foundation diagnostics without launching UI.",
+    )
+    parser.add_argument(
+        "--data-root",
+        default=None,
+        help="Optional override directory for settings, logs, recordings, and SQLite database.",
+    )
+    args = parser.parse_args(argv)
+
+    ctx = bootstrap(data_root=args.data_root)
+    if args.check:
+        _print_diagnostics(ctx)
+        return 0
+
+    from sentinel_ai.ui import launch_ui
+
+    return launch_ui(ctx)
 
 
 if __name__ == "__main__":

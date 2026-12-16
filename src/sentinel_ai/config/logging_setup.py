@@ -8,17 +8,23 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 _API_KEY_PATTERN = re.compile(r"(AIza[0-9A-Za-z\-_]{20,})")
+_RIOT_SECRET_PATTERN = re.compile(r"(RGAPI-[0-9A-Za-z\-]{16,}|Bearer\s+[0-9A-Za-z\-_.]{16,})")
 
 
 class SecretRedactingFilter(logging.Filter):
-    """Masks potential Google API keys from log records before emission."""
+    """Masks Google API keys, Riot API keys, and OAuth bearer tokens before log emission."""
+
+    @staticmethod
+    def _redact(text: str) -> str:
+        masked = _API_KEY_PATTERN.sub("[REDACTED_API_KEY]", text)
+        return _RIOT_SECRET_PATTERN.sub("[REDACTED_RIOT_SECRET]", masked)
 
     def filter(self, record: logging.LogRecord) -> bool:
         if isinstance(record.msg, str):
-            record.msg = _API_KEY_PATTERN.sub("[REDACTED_API_KEY]", record.msg)
+            record.msg = self._redact(record.msg)
         if record.args:
             redacted_args = tuple(
-                _API_KEY_PATTERN.sub("[REDACTED_API_KEY]", arg) if isinstance(arg, str) else arg
+                self._redact(arg) if isinstance(arg, str) else arg
                 for arg in (record.args if isinstance(record.args, tuple) else (record.args,))
             )
             record.args = redacted_args

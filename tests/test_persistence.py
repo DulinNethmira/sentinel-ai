@@ -8,7 +8,9 @@ from sentinel_ai.persistence import (
     AnalysisRepository,
     AudioRepository,
     CoachingAudioAsset,
+    CoachingQAEntry,
     CoachingRecommendation,
+    CoachingWorkspaceRepository,
     DatabaseManager,
     MatchAnalysisReport,
     MistakeEvidence,
@@ -20,6 +22,7 @@ from sentinel_ai.persistence import (
     RoundSummary,
     SkillScores,
     TokenUsageSummary,
+    TrainingPlanItem,
 )
 
 
@@ -115,8 +118,8 @@ def test_database_migrations_are_idempotent(tmp_path: Path) -> None:
     db = DatabaseManager(tmp_path / "sentinel.db")
     v1 = db.initialize()
     v2 = db.initialize()
-    assert v1 == 1
-    assert v2 == 1
+    assert v1 == 6
+    assert v2 == 6
 
     with db.connect() as conn:
         fk = conn.execute("PRAGMA foreign_keys;").fetchone()[0]
@@ -215,3 +218,41 @@ def test_player_profile_and_skill_snapshots(tmp_path: Path) -> None:
     snapshots = profile_repo.list_skill_snapshots()
     assert len(snapshots) == 1
     assert snapshots[0].scores.crosshair_placement == 74.0
+
+
+def test_coaching_workspace_training_plan_and_qa(tmp_path: Path) -> None:
+    db = DatabaseManager(tmp_path / "sentinel.db")
+    db.initialize()
+
+    rec = RecordingRepository(db).create(_make_recording(tmp_path))
+    report = AnalysisRepository(db).save_report(_make_report(rec.id))
+    ws = CoachingWorkspaceRepository(db)
+
+    drill = ws.add_training_item(
+        TrainingPlanItem(
+            report_id=report.id,
+            title="Crosshair head-level check",
+            category="mechanical",
+            drill_description="10m Deathmatch Sheriff only",
+            target_frequency="Before ranked queue",
+        )
+    )
+    items = ws.list_training_items()
+    assert len(items) == 1 and items[0].completed is False
+
+    ws.set_training_item_completed(drill.id, True)
+    assert ws.list_training_items()[0].completed is True
+
+    qa = ws.add_qa_entry(
+        CoachingQAEntry(
+            report_id=report.id,
+            question="Why did Round 7 go wrong?",
+            answer="Paranoia was unused before swinging Mid Link.",
+            source_mode="report_context",
+        )
+    )
+    history = ws.list_qa_for_report(report.id)
+    assert len(history) == 1 and history[0].id == qa.id
+
+    assert ws.delete_training_item(drill.id) is True
+    assert ws.list_training_items() == []

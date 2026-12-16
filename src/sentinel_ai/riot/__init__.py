@@ -1,0 +1,77 @@
+"""Official Riot Games integration subsystem (architecture, parsers, sync, backend)."""
+
+from __future__ import annotations
+
+from sentinel_ai.riot.backend_service import RiotBackendRelay, ServerRiotSecrets, create_server
+from sentinel_ai.riot.constants import (
+    ACCOUNT_ME_PATH,
+    COMPETITIVE_TIER_MAP,
+    CONNECTION_STATE_LABELS,
+    REGION_LABELS,
+    RIOT_POLICY_NOTICE,
+    RIOT_PORTAL_DOCS,
+    RIOT_SHARD_TO_CONTINENTAL,
+    RSO_AUTHORIZE_URL,
+    VAL_CONTENT_PATH,
+    VAL_MATCH_BY_ID_PATH,
+    VAL_MATCHLIST_BY_PUUID_PATH,
+    VAL_RANKED_LEADERBOARD_BY_ACT_PATH,
+    VAL_RECENT_MATCHES_BY_QUEUE_PATH,
+    decode_competitive_tier,
+)
+from sentinel_ai.riot.parsers import (
+    ContentCatalog,
+    LeaderboardEntry,
+    MatchlistEntry,
+    RiotAccountIdentity,
+    RiotPayloadError,
+    parse_account_me,
+    parse_content_catalog,
+    parse_leaderboard_for_player,
+    parse_match_dto,
+    parse_matchlist,
+)
+from sentinel_ai.riot.provider import (
+    BackendBrokerRiotProvider,
+    RiotDataProvider,
+    RiotOAuthTokens,
+    RiotProviderError,
+    RiotSyncService,
+    SyncSummary,
+)
+
+__all__ = [
+    "ACCOUNT_ME_PATH",
+    "BackendBrokerRiotProvider",
+    "COMPETITIVE_TIER_MAP",
+    "CONNECTION_STATE_LABELS",
+    "ContentCatalog",
+    "LeaderboardEntry",
+    "MatchlistEntry",
+    "REGION_LABELS",
+    "RIOT_POLICY_NOTICE",
+    "RIOT_PORTAL_DOCS",
+    "RIOT_SHARD_TO_CONTINENTAL",
+    "RSO_AUTHORIZE_URL",
+    "RiotAccountIdentity",
+    "RiotBackendRelay",
+    "RiotDataProvider",
+    "RiotOAuthTokens",
+    "RiotPayloadError",
+    "RiotProviderError",
+    "RiotSyncService",
+    "ServerRiotSecrets",
+    "SyncSummary",
+    "VAL_CONTENT_PATH",
+    "VAL_MATCHLIST_BY_PUUID_PATH",
+    "VAL_MATCH_BY_ID_PATH",
+    "VAL_RANKED_LEADERBOARD_BY_ACT_PATH",
+    "VAL_RECENT_MATCHES_BY_QUEUE_PATH",
+    "create_server",
+    "decode_competitive_tier",
+    "parse_account_me",
+    "parse_content_catalog",
+    "parse_leaderboard_for_player",
+    "parse_match_dto",
+    "parse_matchlist",
+]

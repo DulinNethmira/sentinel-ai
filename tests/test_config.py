@@ -12,6 +12,8 @@ from keyring.errors import KeyringError, PasswordDeleteError
 from pydantic import ValidationError
 
 from sentinel_ai.config import (
+    DEFAULT_ANALYSIS_MODEL,
+    DEFAULT_TTS_MODEL,
     AppPaths,
     AppSettings,
     CredentialBackendError,
@@ -58,8 +60,8 @@ def test_app_paths_creates_expected_subdirectories(tmp_path: Path) -> None:
 def test_settings_store_roundtrip_and_validation(tmp_path: Path) -> None:
     store = SettingsStore(tmp_path / "settings.json")
     default_settings = store.load()
-    assert default_settings.analysis_model == "gemini-4-hydrogen"
-    assert default_settings.tts_model == "gemini-3.8-flash-tts"
+    assert default_settings.analysis_model == DEFAULT_ANALYSIS_MODEL
+    assert default_settings.tts_model == DEFAULT_TTS_MODEL
 
     updated = AppSettings(
         capture_fps=60,

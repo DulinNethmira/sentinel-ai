@@ -21,7 +21,7 @@ Instead of offering generic tips, SENTINEL aims to connect coaching feedback to 
 
 SENTINEL is designed around **post-match review**. It is not an in-match assistant, aim tool, game modification, or anti-cheat bypass.
 
-> **Project status:** Early development (**Stage 1 foundation complete**). Configuration, Windows Credential Manager integration, Pydantic domain schemas, SQLite WAL persistence, and the VALORANT knowledge base are implemented and unit-tested. Recording, video preprocessing, Gemini API calls, TTS voice playback, and the PySide6 desktop UI are planned for subsequent stages and are not yet implemented.
+> **Project status:** Active development (**Recording, Gemini multimodal analysis, rank-adaptive VALORANT coaching intelligence, Competitive Profile, and 8-section PySide6 desktop UI implemented**). Configuration, Windows Credential Manager integration, Pydantic domain schemas, SQLite WAL persistence (schema v6), display/WASAPI capture, OpenCV preprocessing, Gemini Files/Interactions orchestration, rank-adaptive `CompetitiveContextEngine`, official Riot API integration architecture (pending Riot production approval/RSO credentials), and the 8-section PySide6 desktop interface are implemented and verified. Live Gemini TTS synthesis (`Stage 5`) and PyInstaller packaging (`Stage 7`) remain planned.
 
 ## Product principles
 
@@ -39,7 +39,7 @@ SENTINEL is designed around **post-match review**. It is not an in-match assista
 - **AI match review** — analyze selected completed recordings with Gemini multimodal models. *(Planned — Stage 4)*
 - **Evidence-linked coaching** — connect observations to timestamps, explain the decision, and suggest a focused improvement. *(Planned — Stage 4)*
 - **Natural voice feedback** — generate and play professional English coaching explanations. *(Planned — Stage 5)*
-- **Player development profile** — track recurring strengths, weaknesses, and training priorities across reviewed matches. *(Schema & persistence ready in Stage 1; longitudinal engine planned — Stage 4)*
+- **Player development & competitive profile** — track recurring strengths, weaknesses, queue-separated career stats, manual rank fallback, official Riot RSO/API integration architecture (requires Riot approval), and rank-adaptive coaching across Iron/Bronze through Radiant. *(Implemented — `sentinel_ai.profile`, `sentinel_ai.riot`, `sentinel_ai.coaching`)*
 - **Match library** — organize recordings, reports, and review history. *(Persistence ready in Stage 1; UI planned — Stage 6)*
 - **Performance controls** — offer recording profiles, bounded buffers, hardware-encoding support, and resource monitoring. *(Planned — Stage 2 & 6)*
 
@@ -121,11 +121,12 @@ All observations must come from media the user is authorized to capture. The pro
 | Product requirements and architecture | **Complete** (`docs/ARCHITECTURE.md`, `docs/ROADMAP.md`) |
 | Config, logging & Windows Credential Manager | **Implemented & verified** (`sentinel_ai.config`) |
 | Pydantic schemas, SQLite WAL persistence & VALORANT KB | **Implemented & verified** (`sentinel_ai.persistence`, `sentinel_ai.knowledge`) |
-| Recording and capture pipeline | Planned (`Stage 2`) |
-| Post-match video preprocessing pipeline | Planned (`Stage 3`) |
-| Gemini video analysis & coaching intelligence | Planned (`Stage 4`) |
-| Natural voice feedback (`gemini-3.8-flash-tts`) | Planned (`Stage 5`) |
-| PySide6 desktop application UI | Planned (`Stage 6`) |
+| Recording and capture pipeline | **Implemented (`sentinel_ai.capture`, `sentinel_ai.recording`)** |
+| Post-match video preprocessing pipeline | **Implemented (`sentinel_ai.preprocessing`)** |
+| Gemini video analysis & rank-adaptive coaching intelligence | **Implemented & verified (`sentinel_ai.gemini`, `sentinel_ai.analysis`, `sentinel_ai.coaching`, `sentinel_ai.profile`)** |
+| Competitive Profile & Riot RSO integration architecture | **Implemented with manual fallback & mocked Riot tests (`sentinel_ai.riot`; live Riot access awaits production approval)** |
+| Natural voice feedback (`gemini-3.8-flash-tts`) | Partial (`QtMultimedia` WAV playback ready; TTS synthesis `Stage 5`) |
+| PySide6 desktop application UI (8 sections) | **Implemented & verified (`sentinel_ai.ui`)** |
 | Windows packaging & performance benchmarking | Planned (`Stage 7`) |
 
 This table is updated as features are implemented and verified. Features are never marked complete based only on generated code.
@@ -139,6 +140,7 @@ This table is updated as features are implemented and verified. Features are nev
 - Git
 - FFmpeg & FFprobe available on `PATH` (for Stage 2+ capture/preprocessing)
 - A Google AI Studio API key for Gemini features (Stage 4+)
+- Optional approved Riot Games Production API + RSO backend deployment (see [docs/RIOT_INTEGRATION.md](docs/RIOT_INTEGRATION.md); desktop coaching & manual rank profiles work completely offline without Riot connectivity)
 
 ### Local Setup & Verification
 
@@ -147,9 +149,10 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
 
-# Verify lint, tests, and Stage 1 foundation bootstrap
+# Verify lint, tests, diagnostics, and launch desktop UI
 ruff check src tests
 pytest
+python -m sentinel_ai.main --check
 python -m sentinel_ai.main
 ```
 
@@ -160,14 +163,14 @@ API keys are stored in **Windows Credential Manager** via `sentinel_ai.config.Cr
 ## Roadmap
 
 - [x] Establish repository structure, coding standards, architecture docs, and Stage 1 foundation (`config`, `persistence`, `knowledge`).
-- [ ] Implement Windows display enumeration and local FFmpeg screen recording (`Stage 2`).
-- [ ] Add post-match OpenCV/FFmpeg video preprocessing (`Stage 3`).
-- [ ] Integrate Gemini video analysis, coaching intelligence, and profile updates (`Stage 4`).
+- [x] Implement Windows display enumeration, capability validation, WASAPI desktop audio, and local FFmpeg screen recording (`Stage 2`).
+- [x] Add post-match OpenCV/FFmpeg video preprocessing (`Stage 3`).
+- [x] Integrate Gemini video analysis, coaching intelligence, and profile updates (`Stage 4`).
 - [ ] Add natural English voice generation (`gemini-3.8-flash-tts`) and audio playback (`Stage 5`).
-- [ ] Build the PySide6 desktop application UI and non-blocking workers (`Stage 6`).
+- [x] Build the PySide6 desktop application UI and non-blocking workers (`Stage 6`).
 - [ ] Complete performance benchmarking, privacy/reliability QA, and PyInstaller Windows packaging (`Stage 7`).
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for detailed stage breakdowns.
+See [docs/ROADMAP.md](docs/ROADMAP.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/RIOT_INTEGRATION.md](docs/RIOT_INTEGRATION.md) for detailed stage breakdowns and data-provenance guarantees.
 
 ## Contributing
 
