@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import shutil
 import sys
 from dataclasses import dataclass
 
@@ -15,6 +14,7 @@ from sentinel_ai.config import (
     configure_logging,
 )
 from sentinel_ai.persistence import DatabaseManager, ProfileRepository
+from sentinel_ai.recording import resolve_ffmpeg_executable
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,7 +52,7 @@ def bootstrap(data_root: str | None = None) -> BootstrapContext:
     # Ensure the default player profile exists on first boot.
     ProfileRepository(database).get_or_create_profile()
 
-    ffmpeg_executable = settings.ffmpeg_path or shutil.which("ffmpeg")
+    ffmpeg_executable = resolve_ffmpeg_executable(settings.ffmpeg_path)
     return BootstrapContext(
         paths=paths,
         settings_store=settings_store,

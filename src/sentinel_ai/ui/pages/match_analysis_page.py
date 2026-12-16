@@ -405,6 +405,7 @@ class MatchAnalysisPage(QWidget):
         self.events_table.setAlternatingRowColors(True)
         self.events_table.verticalHeader().setVisible(False)
         self.events_table.setMinimumHeight(240)
+        self.events_table.cellDoubleClicked.connect(self._on_event_cell_double_clicked)
         ev_layout.addWidget(self.events_table)
         self.report_tabs.addTab(tab_events, "Observable Events")
 
@@ -857,6 +858,13 @@ class MatchAnalysisPage(QWidget):
         ):
             rec = self._controller.recordings_repo.get(rec_id)
             rec_name = rec.title if rec else "selected recording"
+            existing = self._controller.get_report_for_recording(rec_id)
+            re_note = (
+                "\n\nNote: A completed match report already exists for this recording. "
+                "Re-analyzing will upload a new proxy and incur additional Gemini token usage."
+                if existing is not None
+                else ""
+            )
             ans = QMessageBox.question(
                 self,
                 "Confirm Gemini Cloud Upload",
@@ -866,7 +874,8 @@ class MatchAnalysisPage(QWidget):
                     "The remote Gemini file will be deleted automatically after analysis."
                     if settings.delete_remote_file_after_analysis
                     else "Remote file auto-deletion is disabled in AI Settings."
-                ),
+                )
+                + re_note,
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
                 QMessageBox.StandardButton.Yes,
             )
@@ -920,6 +929,10 @@ class MatchAnalysisPage(QWidget):
     def _on_send_drills(self) -> None:
         if self._current_report:
             self._controller.import_recommendations_to_training_plan(self._current_report.id)
+
+    def _on_event_cell_double_clicked(self, row: int, _col: int) -> None:
+        if self._current_report and 0 <= row < len(self._current_report.observable_events):
+            self._jump_timeline(self._current_report.observable_events[row].timestamp_seconds)
 
     def _jump_timeline(self, seconds: float) -> None:
         self.report_tabs.setCurrentIndex(6)  # Interactive Video Timeline tab

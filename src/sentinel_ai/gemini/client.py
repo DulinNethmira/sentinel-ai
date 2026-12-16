@@ -88,6 +88,33 @@ def _sleep_with_cancel(seconds: float, cancel_event: threading.Event | None) -> 
         raise AnalysisCancelledError("Gemini analysis cancelled by user.")
 
 
+def format_friendly_gemini_error(exc: Exception) -> str:
+    """Translate raw Google SDK/HTTP failures into clear, actionable English guidance."""
+    raw = str(exc)
+    low = raw.lower()
+    if any(t in low for t in ("api_key_invalid", "api key not valid", "401", "permission_denied")):
+        return (
+            "Your Gemini API key appears invalid or lacks permission. "
+            "Check or update your key in AI Settings."
+        )
+    if any(t in low for t in ("429", "quota", "resource exhausted", "rate limit")):
+        return (
+            "Gemini API quota or rate limit exceeded. Wait briefly or check your Google AI "
+            "Studio quota limits before retrying."
+        )
+    if any(t in low for t in ("timeout", "timed out", "connection", "gaierror", "network", "ssl")):
+        return (
+            "Network connection to Google Gemini timed out or dropped. Verify your internet "
+            "connection and retry."
+        )
+    if any(t in low for t in ("unsupported", "codec", "mime", "failed state")):
+        return (
+            "Gemini could not process the uploaded media format. Try re-recording or converting "
+            "the file to standard H.264 MP4."
+        )
+    return raw
+
+
 class GeminiClientAdapter:
     """Thin boundary over ``google-genai`` keeping SDK imports out of UI modules."""
 
@@ -95,7 +122,11 @@ class GeminiClientAdapter:
         cleaned = api_key.strip()
         if not cleaned and client is None:
             raise ValueError("Gemini API key must not be empty.")
-        self._client = client if client is not None else genai.Client(api_key=cleaned)
+        self._client = (
+            client
+            if client is not None
+            else genai.Client(api_key=cleaned, http_options={"timeout": 120_000})
+        )
 
     def verify_connectivity(self) -> list[str]:
         """Verify the API key by listing a small page of accessible models."""
@@ -104,7 +135,9 @@ class GeminiClientAdapter:
             return [getattr(m, "name", "") for m in models if getattr(m, "name", None)]
         except Exception as exc:
             logger.warning("Gemini API key verification failed: %s", exc)
-            raise GeminiClientError(f"API key verification failed: {exc}") from exc
+            raise GeminiClientError(
+                f"API key verification failed: {format_friendly_gemini_error(exc)}"
+            ) from exc
 
     def answer_coaching_question(
         self,
@@ -426,7 +459,9 @@ class GeminiClientAdapter:
             except Exception as exc:
                 last_exc = exc
                 if attempt >= max_attempts or not _is_transient_error(exc):
-                    raise GeminiClientError(f"{operation_name} failed: {exc}") from exc
+                    raise GeminiClientError(
+                        f"{operation_name} failed: {format_friendly_gemini_error(exc)}"
+                    ) from exc
                 delay = base_delay_sec * (2 ** (attempt - 1))
                 logger.warning(
                     "%s transient error (attempt %d/%d), retrying in %.1fs: %s",

@@ -249,6 +249,7 @@ class AppController(QObject):
         self._active_workers: set[FunctionWorker] = set()
         self._analysis_cancel_event: threading.Event | None = None
         self._is_analyzing = False
+        self._analyzing_recording_ids: set[str] = set()
 
         self._recording_elapsed_sec = 0
         self._recording_timer = QTimer(self)
@@ -811,7 +812,11 @@ class AppController(QObject):
             self.loading_changed.emit(True, "Cancelling analysis...")
 
     def request_post_match_analysis_async(
-        self, recording_id: str, *, client_override: Any | None = None
+        self,
+        recording_id: str,
+        *,
+        client_override: Any | None = None,
+        force_reanalyze: bool = True,
     ) -> None:
         """Run the full post-match preprocessing, Gemini upload, and analysis pipeline."""
         if self.is_recording:
@@ -822,11 +827,20 @@ class AppController(QObject):
             )
             return
 
-        if self._is_analyzing:
+        if self._is_analyzing or recording_id in self._analyzing_recording_ids:
             self.toast_requested.emit(
                 "warning",
                 "Analysis Already Running",
                 "Wait for the current match review to complete or cancel it first.",
+            )
+            return
+
+        if not force_reanalyze and self.get_report_for_recording(recording_id) is not None:
+            self.toast_requested.emit(
+                "info",
+                "Already Analyzed",
+                "A saved match report already exists for this recording. Open Match Analysis "
+                "or confirm Re-Analyze to upload again.",
             )
             return
 
@@ -871,6 +885,7 @@ class AppController(QObject):
         cancel_event = threading.Event()
         self._analysis_cancel_event = cancel_event
         self._is_analyzing = True
+        self._analyzing_recording_ids.add(recording_id)
         settings_snapshot = self._settings
 
         self.loading_changed.emit(True, f"Analyzing '{rec.title}'...")
@@ -896,6 +911,7 @@ class AppController(QObject):
 
         def _on_ok(result: object) -> None:
             self._active_workers.discard(worker)
+            self._analyzing_recording_ids.discard(recording_id)
             self._is_analyzing = False
             self._analysis_cancel_event = None
             self.loading_changed.emit(False, "")
@@ -923,6 +939,7 @@ class AppController(QObject):
 
         def _on_err(msg: str) -> None:
             self._active_workers.discard(worker)
+            self._analyzing_recording_ids.discard(recording_id)
             self._is_analyzing = False
             self._analysis_cancel_event = None
             self.loading_changed.emit(False, "")

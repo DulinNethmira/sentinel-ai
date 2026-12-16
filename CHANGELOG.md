@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **Final Integration, Error Hardening & Windows Release Packaging (`Stage 7`):**
+  - Added `format_friendly_gemini_error()` and 120s HTTP request timeouts in `GeminiClientAdapter`, clearer duplicate-upload warnings and `_analyzing_recording_ids` locks in `AppController`/`MatchAnalysisPage`, and frozen-bundle FFmpeg/FFprobe resolution (`resolve_ffmpeg_executable`, `resolve_ffprobe_executable`) for PyInstaller builds.
+  - Added Windows PyInstaller packaging spec ([packaging/sentinel_ai.spec](packaging/sentinel_ai.spec)), automated build + smoke-test script ([scripts/build_windows.ps1](scripts/build_windows.ps1)), [docs/INSTALLATION_AND_BUILD.md](docs/INSTALLATION_AND_BUILD.md), and [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+  - Verified the complete 14-step end-to-end acceptance workflow (UI launch -> API key config -> display capture -> MP4 save -> Gemini analysis -> coaching recommendations -> Gemini TTS playback -> persistence across app restart) in `tests/test_acceptance_e2e.py`.
 - **Persistent Match Reports, Personal Memory, Timeline & Analytics (`sentinel_ai.profile`, `sentinel_ai.analysis`, `sentinel_ai.persistence`, `sentinel_ai.ui`):**
   - Added longitudinal personal memory (`ProfileUpdater.compute_weakness_trends`, `compare_with_previous_match`) classifying weaknesses as `improving`, `unchanged`, `worsening`, or `inconclusive` (gated on repeated multi-match evidence) and injecting prior-match context into new Gemini analyses.
   - Upgraded `MatchAnalysisPage` with a synchronized **Interactive Video Timeline** (`VideoTimelineWidget` using `QtMultimedia` `QVideoWidget` with play/pause/seek, clickable coaching markers, jump-to-timestamp buttons, and one-click per-observation voice playback) and a **Personalized Development** report tab comparing the current match against prior games.

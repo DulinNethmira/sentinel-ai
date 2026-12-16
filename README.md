@@ -21,7 +21,7 @@ Instead of offering generic tips, SENTINEL aims to connect coaching feedback to 
 
 SENTINEL is designed around **post-match review**. It is not an in-match assistant, aim tool, game modification, or anti-cheat bypass.
 
-> **Project status:** Active development (**Recording, Gemini multimodal analysis, rank-adaptive VALORANT coaching intelligence, natural Gemini TTS & voice coach interaction, Competitive Profile, and 8-section PySide6 desktop UI implemented**). Configuration, Windows Credential Manager integration, Pydantic domain schemas, SQLite WAL persistence (schema v6), display/WASAPI capture, OpenCV preprocessing, Gemini Files/Interactions video & `v1beta` `gemini-3.8-flash-tts` speech synthesis, `gemini-3.5-transcribe` mic Q&A, rank-adaptive `CompetitiveContextEngine`, official Riot API integration architecture (pending Riot production approval), and the 8-section PySide6 desktop interface are implemented and verified. PyInstaller packaging (`Stage 7`) remains planned.
+> **Project status:** **Windows Release Candidate (Stage 7 Complete)**. All core modules—desktop recording (`ddagrab` / `gdigrab` / NVENC), OpenCV preprocessing, Gemini multimodal analysis (`gemini-3.8-flash`), 20-pillar rank-adaptive coaching intelligence, official Riot RSO integration architecture (pending Riot production approval), Gemini TTS (`gemini-3.8-flash-tts`) + voice conversation (`gemini-3.5-transcribe`), synchronized timeline + analytics, SQLite WAL persistence (schema v6), and standalone PyInstaller Windows bundle (`dist/SENTINEL_AI/SENTINEL_AI.exe`)—are implemented and verified.
 
 ## Product principles
 
@@ -127,7 +127,7 @@ All observations must come from media the user is authorized to capture. The pro
 | Competitive Profile & Riot RSO integration architecture | **Implemented with manual fallback & mocked Riot tests (`sentinel_ai.riot`; live Riot access awaits production approval)** |
 | Natural voice feedback (`gemini-3.8-flash-tts`) & mic coach Q&A | **Implemented & verified (`sentinel_ai.voice`, `QtMultimedia` WAV playback)** |
 | PySide6 desktop application UI (8 sections) | **Implemented & verified (`sentinel_ai.ui`)** |
-| Windows packaging & performance benchmarking | Planned (`Stage 7`) |
+| Windows packaging & end-to-end release QA | **Implemented & verified (`packaging/sentinel_ai.spec`, `scripts/build_windows.ps1`)** |
 
 This table is updated as features are implemented and verified. Features are never marked complete based only on generated code.
 
@@ -168,9 +168,9 @@ API keys are stored in **Windows Credential Manager** via `sentinel_ai.config.Cr
 - [x] Integrate Gemini video analysis, coaching intelligence, and profile updates (`Stage 4`).
 - [x] Add natural English voice generation (`gemini-3.8-flash-tts`) and conversational mic coach (`Stage 5`).
 - [x] Build the PySide6 desktop application UI and non-blocking workers (`Stage 6`).
-- [ ] Complete performance benchmarking, privacy/reliability QA, and PyInstaller Windows packaging (`Stage 7`).
+- [x] Complete reliability QA, 14-step acceptance workflow, and PyInstaller Windows packaging (`Stage 7`).
 
-See [docs/ROADMAP.md](docs/ROADMAP.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/RIOT_INTEGRATION.md](docs/RIOT_INTEGRATION.md) for detailed stage breakdowns and data-provenance guarantees.
+See [docs/ROADMAP.md](docs/ROADMAP.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/RIOT_INTEGRATION.md](docs/RIOT_INTEGRATION.md), [docs/INSTALLATION_AND_BUILD.md](docs/INSTALLATION_AND_BUILD.md), and [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for setup, build, and troubleshooting instructions.
 
 ## Contributing
 

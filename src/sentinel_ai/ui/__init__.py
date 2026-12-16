@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ctypes
 import sys
 
 from PySide6.QtWidgets import QApplication
@@ -15,6 +16,13 @@ from sentinel_ai.ui.theme import build_stylesheet
 
 def launch_ui(ctx: BootstrapContext) -> int:
     """Create the QApplication, apply dark tactical styling, and run the desktop UI."""
+    if sys.platform == "win32":
+        try:
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+                "SentinelAI.DesktopCoach"
+            )
+        except Exception:
+            pass
     app = QApplication.instance() or QApplication(sys.argv)
     assert isinstance(app, QApplication)
     app.setApplicationName(__app_name__)

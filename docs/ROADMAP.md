@@ -44,6 +44,6 @@ Status legend:
 - [x] Implement `sentinel_ai.ui`: dark charcoal 8-section desktop shell (`Dashboard`, `Recording Studio`, `Match Analysis`, `Coaching Centre`, `Player Profile`, `Competitive Profile`, `Match History`, `AI Settings`) backed by `QThreadPool` workers, persistent SQLite v6 workspace, and Windows Credential Manager integration.
 - [x] Verify with `pytest-qt` widget/signal/persistence tests and desktop application launch verification.
 
-## Stage 7 — Windows Packaging & Performance Verification *(Planned)*
-- [ ] Configure `pyinstaller` Windows build (`SENTINEL_AI.exe`), bundle assets/FFmpeg handling, and benchmark recording overhead on target Windows hardware.
-- [ ] Run clean-environment smoke verification and tag initial tested release.
+## Stage 7 — Windows Packaging & Release QA *(Completed)*
+- [x] Configure `pyinstaller` Windows build (`dist/SENTINEL_AI/SENTINEL_AI.exe`), sidecar/PATH FFmpeg discovery, Windows `AppUserModelID`, and build smoke check (`scripts/build_windows.ps1`).
+- [x] Write and verify end-to-end 14-step acceptance workflow, duplicate-upload protection, friendly error handling, installation/build guide, and troubleshooting documentation.

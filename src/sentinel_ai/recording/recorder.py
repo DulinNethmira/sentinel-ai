@@ -6,6 +6,7 @@ import json
 import logging
 import shutil
 import subprocess
+import sys
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -98,17 +99,34 @@ class ActiveCaptureInfo:
     audio_warning: str | None = None
 
 
+def _bundled_tool_candidates(exe_name: str) -> list[Path]:
+    """Return candidate paths next to a frozen executable or inside PyInstaller _MEIPASS."""
+    candidates: list[Path] = []
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        candidates.extend([exe_dir / "ffmpeg" / exe_name, exe_dir / exe_name])
+        meipass = getattr(sys, "_MEIPASS", None)
+        if meipass:
+            mp = Path(str(meipass))
+            candidates.extend([mp / "ffmpeg" / exe_name, mp / exe_name])
+    return candidates
+
+
 def resolve_ffmpeg_executable(preferred_path: str | None = None) -> str | None:
-    """Locate ffmpeg executable from user override or system PATH."""
+    """Locate ffmpeg executable from user override, sidecar bundle, or system PATH."""
     if preferred_path:
         candidate = Path(preferred_path)
         if candidate.is_file():
             return str(candidate)
+    for exe_name in ("ffmpeg.exe", "ffmpeg"):
+        for cand in _bundled_tool_candidates(exe_name):
+            if cand.is_file():
+                return str(cand)
     return shutil.which("ffmpeg")
 
 
 def resolve_ffprobe_executable(ffmpeg_path: str | None = None) -> str | None:
-    """Locate ffprobe beside ffmpeg or on system PATH."""
+    """Locate ffprobe beside ffmpeg, in sidecar bundle, or on system PATH."""
     if ffmpeg_path:
         sibling = Path(ffmpeg_path).with_name("ffprobe.exe")
         if sibling.is_file():
@@ -116,6 +134,10 @@ def resolve_ffprobe_executable(ffmpeg_path: str | None = None) -> str | None:
         sibling_unix = Path(ffmpeg_path).with_name("ffprobe")
         if sibling_unix.is_file():
             return str(sibling_unix)
+    for exe_name in ("ffprobe.exe", "ffprobe"):
+        for cand in _bundled_tool_candidates(exe_name):
+            if cand.is_file():
+                return str(cand)
     return shutil.which("ffprobe")
 
 
