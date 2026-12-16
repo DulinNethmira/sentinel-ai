@@ -74,8 +74,9 @@ def build_analysis_prompt(
     media: PreprocessedMedia,
     profile: PlayerProfile,
     competitive_context: CompetitiveContextPackage | None = None,
+    previous_memory_note: str | None = None,
 ) -> str:
-    """Build the user prompt supplying video metadata, detected segments, and player context."""
+    """Build the user prompt supplying video metadata, detected segments, and player memory."""
     segment_lines = [
         f"- {seg.start_seconds:.1f}s to {seg.end_seconds:.1f}s "
         f"(activity={seg.activity_score:.2f}, cue={seg.reason})"
@@ -93,6 +94,11 @@ def build_analysis_prompt(
     context_block = (
         f"\n{competitive_context.to_prompt_block()}\n" if competitive_context is not None else ""
     )
+    memory_block = (
+        f"\n### Previous Match Memory\n{previous_memory_note}\n"
+        if previous_memory_note
+        else ""
+    )
 
     return (
         "Analyze this completed VALORANT gameplay recording and return valid JSON matching the "
@@ -102,10 +108,10 @@ def build_analysis_prompt(
         f"- Duration: {media.metadata.duration_seconds:.1f} seconds\n"
         f"- Resolution: {media.metadata.width}x{media.metadata.height} @ {media.metadata.fps} FPS\n"
         f"- Representative keyframes attached: {len(media.keyframes)}\n"
-        f"{context_block}\n"
+        f"{context_block}{memory_block}\n"
         "### Preprocessed Activity Segments\n"
         f"{segments_block}\n\n"
-        "### Player Historical Weaknesses (Check if any recur here)\n"
+        "### Player Historical Weaknesses (Check whether recurring, improving, or worsening)\n"
         f"{weakness_block}\n\n"
         "### Inspection Checklist\n"
         "- HUD: Health, Armor, Ammo, Weapon, Abilities, Ultimate status, Round number, "

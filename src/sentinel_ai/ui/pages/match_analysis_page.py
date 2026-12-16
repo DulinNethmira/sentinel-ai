@@ -30,7 +30,13 @@ from PySide6.QtWidgets import (
 from sentinel_ai.persistence import MatchAnalysisReport, RecordingSession, StructuredFinding
 from sentinel_ai.ui.icons import make_icon
 from sentinel_ai.ui.state import AppController
-from sentinel_ai.ui.widgets import CardFrame, EmptyStateWidget, SkillProgressBar, StatusBadge
+from sentinel_ai.ui.widgets import (
+    CardFrame,
+    EmptyStateWidget,
+    SkillProgressBar,
+    StatusBadge,
+    VideoTimelineWidget,
+)
 
 _SOURCE_LABELS = {
     "screen_visual": ("On-Screen Visual", "blue"),
@@ -438,6 +444,26 @@ class MatchAnalysisPage(QWidget):
         rc_layout.addStretch(1)
         self.report_tabs.addTab(tab_recs, "Recommendations")
 
+        # Tab 7: Synchronized Interactive Video Timeline
+        tab_timeline = QWidget()
+        tl_layout = QVBoxLayout(tab_timeline)
+        tl_layout.setContentsMargins(16, 16, 16, 16)
+        self.timeline_widget = VideoTimelineWidget()
+        self.timeline_widget.speak_observation_requested.connect(self._on_speak_timeline_event)
+        tl_layout.addWidget(self.timeline_widget)
+        self.report_tabs.addTab(tab_timeline, "Interactive Video Timeline")
+
+        # Tab 8: Personalized Development & Cross-Match Memory
+        tab_dev = QWidget()
+        dv_layout = QVBoxLayout(tab_dev)
+        dv_layout.setContentsMargins(16, 16, 16, 16)
+        dv_layout.setSpacing(12)
+        self.dev_tab_layout = QVBoxLayout()
+        self.dev_tab_layout.setSpacing(10)
+        dv_layout.addLayout(self.dev_tab_layout)
+        dv_layout.addStretch(1)
+        self.report_tabs.addTab(tab_dev, "Personalized Development")
+
         self.body_stack.addWidget(report_container)
 
         self._controller.data_changed.connect(self.refresh)
@@ -573,6 +599,8 @@ class MatchAnalysisPage(QWidget):
         self._render_observable_events(report)
         self._render_rounds(report)
         self._render_recommendations(report)
+        self.timeline_widget.load_match(rec, report)
+        self._render_personalized_development(report)
 
     def _render_timestamps(self, report: MatchAnalysisReport) -> None:
         self._clear_layout(self.timestamps_layout)
@@ -584,9 +612,12 @@ class MatchAnalysisPage(QWidget):
         for item in report.important_timestamps[:10]:
             row = QHBoxLayout()
             row.setSpacing(8)
-            row.addWidget(
-                StatusBadge(AppController.format_duration(item.timestamp_seconds), "blue")
+            jump_btn = QPushButton(AppController.format_duration(item.timestamp_seconds))
+            jump_btn.setProperty("variant", "ghost")
+            jump_btn.clicked.connect(
+                lambda _c=False, ts=item.timestamp_seconds: self._jump_timeline(ts)
             )
+            row.addWidget(jump_btn)
             txt = QLabel(f"<b>{item.label}</b> — {item.summary}")
             txt.setProperty("role", "subtitle")
             txt.setWordWrap(True)
@@ -651,6 +682,12 @@ class MatchAnalysisPage(QWidget):
             head.addWidget(StatusBadge(f"Conf {int(round(m.confidence * 100))}%", "neutral"))
             head.addWidget(StatusBadge(m.mistake_code, "neutral"))
             head.addStretch(1)
+            jump_mk_btn = QPushButton(f"Jump to {ts}")
+            jump_mk_btn.setProperty("variant", "ghost")
+            jump_mk_btn.clicked.connect(
+                lambda _c=False, t_sec=m.timestamp_seconds: self._jump_timeline(t_sec)
+            )
+            head.addWidget(jump_mk_btn)
             card.body_layout().addLayout(head)
 
             body_row = QHBoxLayout()
@@ -883,6 +920,95 @@ class MatchAnalysisPage(QWidget):
     def _on_send_drills(self) -> None:
         if self._current_report:
             self._controller.import_recommendations_to_training_plan(self._current_report.id)
+
+    def _jump_timeline(self, seconds: float) -> None:
+        self.report_tabs.setCurrentIndex(6)  # Interactive Video Timeline tab
+        self.timeline_widget.seek_to_seconds(seconds)
+
+    def _on_speak_timeline_event(self, spoken_script: str, label: str) -> None:
+        if self._current_report:
+            self._controller.request_voice_generation(
+                self._current_report.id,
+                script_override=spoken_script,
+                label=label,
+                autoplay_override=True,
+            )
+
+    def _render_personalized_development(self, report: MatchAnalysisReport) -> None:
+        self._clear_layout(self.dev_tab_layout)
+        eval_summary = self._controller.evaluate_match_for_coaching(report)
+        comp = self._controller.compare_report_with_previous(report)
+        dev_rep = self._controller.get_development_report()
+
+        # Comparison with previous match
+        cmp_card = CardFrame(subtle=True, padding=14)
+        c_title = QLabel("Personal Memory & Comparison With Previous Matches")
+        c_title.setProperty("role", "sectionTitle")
+        cmp_card.body_layout().addWidget(c_title)
+        c_body = QLabel(comp.summary_text)
+        c_body.setProperty("role", "subtitle")
+        c_body.setWordWrap(True)
+        cmp_card.body_layout().addWidget(c_body)
+
+        if comp.weakness_trends:
+            for tr in comp.weakness_trends[:4]:
+                tone_map = {
+                    "improving": "success",
+                    "worsening": "danger",
+                    "unchanged": "warning",
+                    "inconclusive": "neutral",
+                }
+                row = QHBoxLayout()
+                lbl = QLabel(f"• <b>{tr.title}:</b> {tr.summary}")
+                lbl.setProperty("role", "muted")
+                lbl.setWordWrap(True)
+                row.addWidget(lbl, 1)
+                row.addWidget(StatusBadge(tr.status.upper(), tone_map.get(tr.status, "neutral")))
+                wrap = QWidget()
+                wrap.setLayout(row)
+                cmp_card.body_layout().addWidget(wrap)
+        self.dev_tab_layout.addWidget(cmp_card)
+
+        # Most important weakness & recommended training
+        focus_card = CardFrame(subtle=True, padding=14)
+        f_title = QLabel("Most Important Weakness & Recommended Training")
+        f_title.setProperty("role", "sectionTitle")
+        focus_card.body_layout().addWidget(f_title)
+        if eval_summary.top_weaknesses:
+            top = eval_summary.top_weaknesses[0]
+            w_lbl = QLabel(
+                f"<b>{top.title}:</b> {top.why_it_mattered}<br>"
+                f"<b>Practice:</b> {top.what_to_practice}"
+            )
+            w_lbl.setProperty("role", "subtitle")
+            w_lbl.setWordWrap(True)
+            focus_card.body_layout().addWidget(w_lbl)
+        else:
+            focus_card.body_layout().addWidget(
+                QLabel("No major weakness flagged in this match.")
+            )
+        if eval_summary.personalized_routines:
+            r0 = eval_summary.personalized_routines[0]
+            r_lbl = QLabel(
+                f"<b>Targeted Routine ({r0.difficulty}, {r0.time_allocation}):</b> "
+                f"{r0.drill_description}"
+            )
+            r_lbl.setProperty("role", "muted")
+            r_lbl.setWordWrap(True)
+            focus_card.body_layout().addWidget(r_lbl)
+        self.dev_tab_layout.addWidget(focus_card)
+
+        # Improvements backed by repeated multi-match evidence
+        imp_card = CardFrame(subtle=True, padding=14)
+        i_title = QLabel("Confirmed Improvements (Repeated Multi-Match Evidence)")
+        i_title.setProperty("role", "sectionTitle")
+        imp_card.body_layout().addWidget(i_title)
+        for msg in dev_rep.confirmed_improvements:
+            il = QLabel(f"• {msg}")
+            il.setProperty("role", "subtitle")
+            il.setWordWrap(True)
+            imp_card.body_layout().addWidget(il)
+        self.dev_tab_layout.addWidget(imp_card)
 
     def _on_recording_state(self, is_recording: bool, _status: str) -> None:
         self.live_guard_banner.setVisible(is_recording)

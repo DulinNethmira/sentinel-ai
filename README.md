@@ -39,7 +39,7 @@ SENTINEL is designed around **post-match review**. It is not an in-match assista
 - **AI match review** — analyze selected completed recordings with Gemini multimodal models. *(Planned — Stage 4)*
 - **Evidence-linked coaching** — connect observations to timestamps, explain the decision, and suggest a focused improvement. *(Planned — Stage 4)*
 - **Natural voice feedback** — generate and play professional English coaching explanations. *(Planned — Stage 5)*
-- **Player development & competitive profile** — track recurring strengths, weaknesses, queue-separated career stats, manual rank fallback, official Riot RSO/API integration architecture (requires Riot approval), and rank-adaptive coaching across Iron/Bronze through Radiant. *(Implemented — `sentinel_ai.profile`, `sentinel_ai.riot`, `sentinel_ai.coaching`)*
+- **Persistent player memory & analytics** — synchronized interactive video timeline, multi-match weakness trend classification (`improving` / `unchanged` / `worsening` / `inconclusive`), mechanical/tactical charts, map/agent splits, training consistency tracking, and full history + audio cleanup while keeping raw recordings local. *(Implemented & verified — `sentinel_ai.profile`, `sentinel_ai.ui`)*
 - **Match library** — organize recordings, reports, and review history. *(Persistence ready in Stage 1; UI planned — Stage 6)*
 - **Performance controls** — offer recording profiles, bounded buffers, hardware-encoding support, and resource monitoring. *(Planned — Stage 2 & 6)*
 

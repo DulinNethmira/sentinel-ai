@@ -11,8 +11,11 @@ from sentinel_ai.profile.career_stats import (
 )
 from sentinel_ai.profile.updater import (
     DevelopmentReport,
+    MatchComparisonSummary,
     ProfileUpdater,
     ScopedWeaknessRow,
+    WeaknessTrendEntry,
+    WeaknessTrendStatus,
 )
 
 __all__ = [
@@ -22,6 +25,9 @@ __all__ = [
     "CareerStatsCalculator",
     "DevelopmentReport",
     "MapCareerStats",
+    "MatchComparisonSummary",
     "ProfileUpdater",
     "ScopedWeaknessRow",
+    "WeaknessTrendEntry",
+    "WeaknessTrendStatus",
 ]

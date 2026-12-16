@@ -22,7 +22,9 @@ from sentinel_ai.persistence import AgentRole
 from sentinel_ai.ui.state import AppController
 from sentinel_ai.ui.widgets import (
     CardFrame,
+    DualTrendChartWidget,
     EmptyStateWidget,
+    HorizontalBarChartWidget,
     SkillProgressBar,
     SparklineChartWidget,
     StatCard,
@@ -62,6 +64,10 @@ class PlayerProfilePage(QWidget):
         self.save_id_btn.setProperty("variant", "primary")
         self.save_id_btn.clicked.connect(self._on_save_identity)
         id_head.addWidget(self.save_id_btn)
+        self.clear_history_btn = QPushButton("Delete History & Audio")
+        self.clear_history_btn.setProperty("variant", "danger")
+        self.clear_history_btn.clicked.connect(self._on_delete_all_history)
+        id_head.addWidget(self.clear_history_btn)
         id_card.body_layout().addLayout(id_head)
 
         id_grid = QGridLayout()
@@ -269,6 +275,70 @@ class PlayerProfilePage(QWidget):
         dev_grid.setColumnStretch(0, 1)
         dev_grid.setColumnStretch(1, 1)
         main.addLayout(dev_grid)
+
+        # Prompt 7 Analytics Charts Grid + Measurement Transparency Notice
+        analytics_note = CardFrame(subtle=True, padding=12)
+        an_lbl = QLabel(
+            "<b>Measurement Transparency:</b> AI Visual Estimates (0–100 coaching scores & "
+            "mechanical/tactical curves) are computed from video analysis; Counts (matches, "
+            "mistake frequency, win/loss splits, and training completions) are objectively "
+            "measured from stored records. Charts remain blank until supporting data exists."
+        )
+        an_lbl.setProperty("role", "muted")
+        an_lbl.setWordWrap(True)
+        analytics_note.body_layout().addWidget(an_lbl)
+        main.addWidget(analytics_note)
+
+        charts_grid = QGridLayout()
+        charts_grid.setSpacing(16)
+
+        mech_tac_card = CardFrame(padding=18)
+        mt_t = QLabel("Historical Mechanical vs Tactical Development (AI Estimates)")
+        mt_t.setProperty("role", "sectionTitle")
+        mech_tac_card.body_layout().addWidget(mt_t)
+        self.dual_trend_chart = DualTrendChartWidget()
+        mech_tac_card.body_layout().addWidget(self.dual_trend_chart)
+
+        weak_chart_card = CardFrame(padding=18)
+        wc_t = QLabel("Repeated Mistakes & Weakness Frequency (Measured)")
+        wc_t.setProperty("role", "sectionTitle")
+        weak_chart_card.body_layout().addWidget(wc_t)
+        self.weakness_freq_chart = HorizontalBarChartWidget(
+            empty_message="No repeated weaknesses recorded across matches yet.",
+            max_value=5.0,
+            bar_color="#F59E0B",
+        )
+        weak_chart_card.body_layout().addWidget(self.weakness_freq_chart)
+
+        map_chart_card = CardFrame(padding=18)
+        mc_t = QLabel("Map-Specific Coaching Scores (AI Estimates)")
+        mc_t.setProperty("role", "sectionTitle")
+        map_chart_card.body_layout().addWidget(mc_t)
+        self.map_perf_chart = HorizontalBarChartWidget(
+            empty_message="Analyze matches on specific maps to populate map chart.",
+            max_value=100.0,
+            bar_color="#38BDF8",
+        )
+        map_chart_card.body_layout().addWidget(self.map_perf_chart)
+
+        train_chart_card = CardFrame(padding=18)
+        tc_t = QLabel("Agent Scores & Training Consistency (Measured + AI Est.)")
+        tc_t.setProperty("role", "sectionTitle")
+        train_chart_card.body_layout().addWidget(tc_t)
+        self.training_agent_chart = HorizontalBarChartWidget(
+            empty_message="Analyze agent matches or add training drills to populate consistency.",
+            max_value=100.0,
+            bar_color="#8B5CF6",
+        )
+        train_chart_card.body_layout().addWidget(self.training_agent_chart)
+
+        charts_grid.addWidget(mech_tac_card, 0, 0)
+        charts_grid.addWidget(weak_chart_card, 0, 1)
+        charts_grid.addWidget(map_chart_card, 1, 0)
+        charts_grid.addWidget(train_chart_card, 1, 1)
+        charts_grid.setColumnStretch(0, 1)
+        charts_grid.setColumnStretch(1, 1)
+        main.addLayout(charts_grid)
 
         main.addStretch(1)
 
@@ -479,6 +549,60 @@ class PlayerProfilePage(QWidget):
             dl.setProperty("role", "muted")
             dl.setWordWrap(True)
             self.scoped_layout.addWidget(dl)
+
+        # Populate Analytics Charts cleanly with strict data gating
+        self.dual_trend_chart.set_series(dev.series_mechanical_tactical)
+
+        if profile.recurring_weaknesses:
+            top_w = profile.recurring_weaknesses[:5]
+            max_occ = float(max(w.occurrences for w in top_w))
+            self.weakness_freq_chart.set_bars(
+                [(w.title, float(w.occurrences), f"{w.occurrences}x") for w in top_w],
+                max_value=max(3.0, max_occ),
+            )
+        else:
+            self.weakness_freq_chart.set_bars([])
+
+        if agg.map_performance:
+            self.map_perf_chart.set_bars(
+                [
+                    (r.map_name, r.avg_score, f"{r.avg_score:.0f}/100")
+                    for r in agg.map_performance[:5]
+                ]
+            )
+        else:
+            self.map_perf_chart.set_bars([])
+
+        train_agent_bars: list[tuple[str, float, str]] = []
+        total_drills = dev.training_completed + dev.training_pending
+        if total_drills > 0:
+            pct = (dev.training_completed / total_drills) * 100.0
+            train_agent_bars.append(
+                (
+                    "Training Consistency",
+                    pct,
+                    f"{dev.training_completed}/{total_drills} done",
+                )
+            )
+        for row in agg.agent_performance[:4]:
+            train_agent_bars.append(
+                (f"Agent: {row.agent_name}", row.avg_score, f"{row.avg_score:.0f}/100")
+            )
+        self.training_agent_chart.set_bars(train_agent_bars)
+
+    def _on_delete_all_history(self) -> None:
+        from PySide6.QtWidgets import QMessageBox
+
+        ans = QMessageBox.question(
+            self,
+            "Delete Stored Player History",
+            "Delete all stored match reports, player skill history, training plans, Q&A logs, "
+            "and generated voice audio? (Your raw local MP4 recordings will remain intact.)",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        )
+        if ans == QMessageBox.StandardButton.Yes:
+            self._controller.delete_all_player_history(delete_recordings=False)
 
     @staticmethod
     def _clear_layout(layout: QVBoxLayout) -> None:

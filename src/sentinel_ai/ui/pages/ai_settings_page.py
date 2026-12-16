@@ -330,6 +330,11 @@ class AISettingsPage(QWidget):
         clear_cache_btn = QPushButton("Clear Preprocessing & Thumbnail Cache")
         clear_cache_btn.clicked.connect(self._on_clear_cache)
         stor_card.body_layout().addWidget(clear_cache_btn)
+
+        self.clear_history_btn = QPushButton("Delete All Player History & Voice Audio")
+        self.clear_history_btn.setProperty("variant", "danger")
+        self.clear_history_btn.clicked.connect(self._on_delete_history)
+        stor_card.body_layout().addWidget(self.clear_history_btn)
         stor_card.body_layout().addStretch(1)
 
         bot_grid.addWidget(priv_card, 0, 0)
@@ -533,6 +538,19 @@ class AISettingsPage(QWidget):
     def _on_clear_cache(self) -> None:
         self._controller.clear_cached_media()
         self._refresh_storage_stats()
+
+    def _on_delete_history(self) -> None:
+        ans = QMessageBox.question(
+            self,
+            "Delete All Stored Player History",
+            "Delete all stored match analysis reports, skill snapshots, training plans, "
+            "and generated voice audio files? Raw MP4 recordings will NOT be deleted.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        )
+        if ans == QMessageBox.StandardButton.Yes:
+            self._controller.delete_all_player_history(delete_recordings=False)
+            self._refresh_storage_stats()
 
     @staticmethod
     def _select_combo_data(combo: QComboBox, value: str) -> None:

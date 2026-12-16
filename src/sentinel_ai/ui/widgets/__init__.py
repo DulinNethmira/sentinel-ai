@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from sentinel_ai.ui.widgets.analytics_charts import (
+    DualTrendChartWidget,
+    HorizontalBarChartWidget,
+)
 from sentinel_ai.ui.widgets.common import (
     CardFrame,
     EmptyStateWidget,
@@ -13,11 +17,14 @@ from sentinel_ai.ui.widgets.common import (
     ToastManager,
 )
 from sentinel_ai.ui.widgets.sidebar import NAV_SECTIONS, NavSectionSpec, SidebarRail
+from sentinel_ai.ui.widgets.video_timeline import TimelineEventItem, VideoTimelineWidget
 
 __all__ = [
     "NAV_SECTIONS",
     "CardFrame",
+    "DualTrendChartWidget",
     "EmptyStateWidget",
+    "HorizontalBarChartWidget",
     "LoadingBanner",
     "NavSectionSpec",
     "SidebarRail",
@@ -25,5 +32,7 @@ __all__ = [
     "SparklineChartWidget",
     "StatCard",
     "StatusBadge",
+    "TimelineEventItem",
     "ToastManager",
+    "VideoTimelineWidget",
 ]

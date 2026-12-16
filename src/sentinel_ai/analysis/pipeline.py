@@ -131,6 +131,17 @@ class PostMatchAnalysisService:
             competitive_context = (
                 self._context_engine.build_context() if self._context_engine is not None else None
             )
+            prior_reports = self._analyses_repo.list_reports(limit=5)
+            prev_memory_note = None
+            if prior_reports:
+                latest_prev = prior_reports[0]
+                trends = self._profile_updater.compute_weakness_trends(reports=prior_reports)
+                trend_summary = "; ".join(f"{t.title}: {t.status}" for t in trends[:3])
+                prev_memory_note = (
+                    f"Latest prior match: {latest_prev.map_name} · {latest_prev.agent_name} "
+                    f"({latest_prev.scoreline}, App Score {latest_prev.overall_rating:.1f}/100). "
+                    + (f"Weakness trajectories: {trend_summary}" if trend_summary else "")
+                )
             system_instruction = build_analysis_system_instruction(
                 competitive_context=competitive_context,
             )
@@ -139,6 +150,7 @@ class PostMatchAnalysisService:
                 media=preprocessed,
                 profile=profile,
                 competitive_context=competitive_context,
+                previous_memory_note=prev_memory_note,
             )
 
             adapter = (

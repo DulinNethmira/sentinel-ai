@@ -84,6 +84,7 @@ from sentinel_ai.profile import (
     CareerStatisticsSummary,
     CareerStatsCalculator,
     DevelopmentReport,
+    MatchComparisonSummary,
     ProfileUpdater,
 )
 from sentinel_ai.recording import (
@@ -1549,6 +1550,70 @@ class AppController(QObject):
 
     def get_development_report(self) -> DevelopmentReport:
         return self.profile_updater.build_development_report()
+
+    def compare_report_with_previous(
+        self, report: MatchAnalysisReport
+    ) -> MatchComparisonSummary:
+        return self.profile_updater.compare_with_previous_match(report)
+
+    def delete_all_player_history(self, *, delete_recordings: bool = False) -> dict[str, int]:
+        """Clear stored AI reports, profile history, training plans, and generated audio."""
+        if self.is_recording:
+            self.toast_requested.emit(
+                "warning",
+                "Live Capture Active",
+                "Stop recording before deleting stored player history.",
+            )
+            return {"reports_deleted": 0, "audio_deleted": 0, "recordings_deleted": 0}
+
+        if self._voice_cancel_event is not None:
+            self._voice_cancel_event.set()
+        self._media_player.stop()
+        self._current_audio_asset = None
+
+        reports_deleted = self.analyses_repo.delete_all_reports()
+        self.workspace_repo.clear_training_items()
+        self.profile_repo.reset_profile()
+
+        audio_deleted = 0
+        for d in (self.paths.audio_dir, self.paths.processed_dir, self.paths.thumbnails_dir):
+            if d.is_dir():
+                for p in d.rglob("*"):
+                    if p.is_file():
+                        try:
+                            p.unlink()
+                            if d == self.paths.audio_dir:
+                                audio_deleted += 1
+                        except OSError:
+                            pass
+
+        recordings_deleted = 0
+        if delete_recordings:
+            for rec in self.recordings_repo.list_all(limit=1000):
+                p = Path(rec.file_path)
+                if p.is_file():
+                    try:
+                        p.unlink()
+                    except OSError:
+                        pass
+            recordings_deleted = self.recordings_repo.delete_all()
+
+        self.audio_state_changed.emit()
+        self.data_changed.emit()
+        msg = (
+            f"Deleted {reports_deleted} match report(s) and {audio_deleted} audio file(s)."
+            + (
+                f" Deleted {recordings_deleted} raw recording(s)."
+                if delete_recordings
+                else " Raw video recordings were kept locally."
+            )
+        )
+        self.toast_requested.emit("info", "Player History Cleared", msg)
+        return {
+            "reports_deleted": reports_deleted,
+            "audio_deleted": audio_deleted,
+            "recordings_deleted": recordings_deleted,
+        }
 
     def list_knowledge_entries(self, topic_key: str | None = None) -> list[KnowledgeEntry]:
         return self.knowledge_repo.list_entries(topic_key=topic_key)

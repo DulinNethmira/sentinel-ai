@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **Persistent Match Reports, Personal Memory, Timeline & Analytics (`sentinel_ai.profile`, `sentinel_ai.analysis`, `sentinel_ai.persistence`, `sentinel_ai.ui`):**
+  - Added longitudinal personal memory (`ProfileUpdater.compute_weakness_trends`, `compare_with_previous_match`) classifying weaknesses as `improving`, `unchanged`, `worsening`, or `inconclusive` (gated on repeated multi-match evidence) and injecting prior-match context into new Gemini analyses.
+  - Upgraded `MatchAnalysisPage` with a synchronized **Interactive Video Timeline** (`VideoTimelineWidget` using `QtMultimedia` `QVideoWidget` with play/pause/seek, clickable coaching markers, jump-to-timestamp buttons, and one-click per-observation voice playback) and a **Personalized Development** report tab comparing the current match against prior games.
+  - Upgraded `PlayerProfilePage` with four `QPainter` analytics visualizations (`DualTrendChartWidget` for mechanical vs tactical history and `HorizontalBarChartWidget` for weakness frequency, map performance, agent scores, and training consistency) with explicit transparency separating AI visual estimates from objectively measured counts.
+  - Added `delete_all_player_history` across Player Profile and AI Settings to remove stored match reports, snapshots, training plans, Q&A, and generated `.wav` audio while preserving raw local MP4 recordings by default.
 - **Natural AI Voice & Conversational Coach Interaction (`sentinel_ai.voice`, `sentinel_ai.ui`):**
   - Implemented `GeminiTtsService` using the official `google-genai` `v1beta` Interactions API (`gemini-3.8-flash-tts` / `gemini-3.8-flash-lite-tts` with `speech_metadata` style control, sentence-boundary chunking under 8,192 tokens, multi-chunk WAV merging, raw L16 framing fallback, content-addressed WAV caching, concurrent duplicate-request locking, transient retries, cancellation, and automatic age/size cache cleanup).
   - Implemented `speech_formatter.py` (`format_match_summary_speech`, `format_finding_speech`, `format_qa_answer_speech`) stripping JSON markers, database IDs, snake_case tokens, and robotic timestamps into natural conversational English coaching prose.

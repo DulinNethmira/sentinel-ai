@@ -159,6 +159,11 @@ class RecordingRepository:
             cur = conn.execute("DELETE FROM recordings WHERE id = ?;", (recording_id,))
         return cur.rowcount > 0
 
+    def delete_all(self) -> int:
+        with self._db.connect() as conn:
+            cur = conn.execute("DELETE FROM recordings;")
+        return int(cur.rowcount)
+
     @staticmethod
     def _row_to_model(row: object) -> RecordingSession:
         keys = set(row.keys()) if hasattr(row, "keys") else set()
@@ -315,6 +320,16 @@ class AnalysisRepository:
                 mistake_rows = self._fetch_mistake_rows(conn, row["id"])
                 reports.append(self._row_to_report(row, mistake_rows))
         return reports
+
+    def delete_all_reports(self) -> int:
+        """Delete all match reports (cascading reports/mistakes/audio/snapshots/QA)."""
+        with self._db.connect() as conn:
+            cur = conn.execute("DELETE FROM match_reports;")
+            conn.execute(
+                "UPDATE recordings SET status = 'recorded' "
+                "WHERE status IN ('analyzed', 'analyzing');"
+            )
+        return int(cur.rowcount)
 
     @staticmethod
     def _fetch_mistake_rows(conn: object, report_id: str) -> list[object]:
@@ -547,6 +562,17 @@ class ProfileRepository:
             self._upsert_in_conn(conn, updated)
         return updated
 
+    def reset_profile(self, profile_id: str = "default_player") -> PlayerProfile:
+        """Clear accumulated match history & weaknesses while keeping player tag."""
+        current = self.get_or_create_profile(profile_id)
+        reset = PlayerProfile(
+            id=profile_id,
+            player_tag=current.player_tag,
+            primary_roles=list(current.primary_roles),
+            favorite_agents=list(current.favorite_agents),
+        )
+        return self.save_profile(reset)
+
     def add_skill_snapshot(self, snapshot: PlayerSkillSnapshot) -> PlayerSkillSnapshot:
         with self._db.connect() as conn:
             conn.execute(
@@ -727,6 +753,11 @@ class CoachingWorkspaceRepository:
         with self._db.connect() as conn:
             cur = conn.execute("DELETE FROM training_plan_items WHERE id = ?;", (item_id,))
         return cur.rowcount > 0
+
+    def clear_training_items(self) -> int:
+        with self._db.connect() as conn:
+            cur = conn.execute("DELETE FROM training_plan_items;")
+        return int(cur.rowcount)
 
     def add_qa_entry(self, entry: CoachingQAEntry) -> CoachingQAEntry:
         with self._db.connect() as conn:
