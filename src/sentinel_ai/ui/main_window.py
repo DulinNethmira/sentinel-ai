@@ -212,5 +212,8 @@ class SentinelMainWindow(QMainWindow):
             if ans != QMessageBox.StandardButton.Yes:
                 event.ignore()
                 return
+        match_page = self._pages.get("match_analysis")
+        if isinstance(match_page, MatchAnalysisPage):
+            match_page.timeline_widget.release_media()
         self._controller.shutdown()
         event.accept()

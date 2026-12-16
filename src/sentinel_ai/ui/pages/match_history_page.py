@@ -163,6 +163,7 @@ class MatchHistoryPage(QWidget):
             act_l.setSpacing(6)
 
             inspect_btn = QPushButton("Inspect")
+            inspect_btn.setToolTip(f"Open match analysis for {rec.title}")
             inspect_btn.clicked.connect(
                 lambda _c=False, rid=rec.id: self._controller.navigation_requested.emit(
                     "match_analysis", rid
@@ -173,6 +174,7 @@ class MatchHistoryPage(QWidget):
             if rep:
                 coach_btn = QPushButton("Coach")
                 coach_btn.setProperty("variant", "primary")
+                coach_btn.setToolTip(f"Open coaching review for {rec.title}")
                 coach_btn.clicked.connect(
                     lambda _c=False, rep_id=rep.id: self._controller.navigation_requested.emit(
                         "coaching_centre", rep_id
@@ -181,6 +183,8 @@ class MatchHistoryPage(QWidget):
                 act_l.addWidget(coach_btn)
 
             del_btn = QPushButton()
+            del_btn.setAccessibleName(f"Delete {rec.title}")
+            del_btn.setToolTip("Remove recording from local database (keeps video file)")
             del_btn.setProperty("variant", "danger")
             del_btn.setIcon(make_icon("trash", "#FCA5A5", 13))
             del_btn.clicked.connect(

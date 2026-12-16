@@ -161,13 +161,19 @@ class LoadingBanner(QFrame):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self.setAccessibleName("Background activity banner")
         self.setStyleSheet(
             "background-color: rgba(56, 189, 248, 0.08); "
             "border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 10px;"
         )
         layout = QHBoxLayout(self)
         layout.setContentsMargins(14, 8, 14, 8)
-        layout.setSpacing(12)
+        layout.setSpacing(10)
+
+        self._pulse_on = True
+        self._pulse_dot = QLabel("●")
+        self._pulse_dot.setStyleSheet("color: #38BDF8; font-size: 11px;")
+        layout.addWidget(self._pulse_dot)
 
         self.label = QLabel("Working...")
         self.label.setStyleSheet("color: #E0F2FE; font-size: 12.5px; font-weight: 600;")
@@ -178,12 +184,27 @@ class LoadingBanner(QFrame):
         self.progress.setFixedWidth(180)
         self.progress.setFixedHeight(7)
         layout.addWidget(self.progress)
+
+        self._pulse_timer = QTimer(self)
+        self._pulse_timer.setInterval(450)
+        self._pulse_timer.timeout.connect(self._tick_pulse)
         self.setVisible(False)
+
+    def _tick_pulse(self) -> None:
+        self._pulse_on = not self._pulse_on
+        color = "#38BDF8" if self._pulse_on else "#0284C7"
+        self._pulse_dot.setStyleSheet(f"color: {color}; font-size: 11px;")
 
     def set_loading(self, active: bool, message: str = "") -> None:
         if message:
             self.label.setText(message)
+            self.setAccessibleDescription(message)
         self.setVisible(active)
+        if active:
+            self._pulse_on = True
+            self._pulse_timer.start()
+        else:
+            self._pulse_timer.stop()
 
 
 class SkillProgressBar(QWidget):

@@ -76,6 +76,8 @@ class SidebarRail(QFrame):
         self._buttons: dict[str, QPushButton] = {}
         for spec in NAV_SECTIONS:
             btn = QPushButton(f"  {spec.label}")
+            btn.setAccessibleName(spec.label)
+            btn.setToolTip(f"Open {spec.label}")
             btn.setProperty("navItem", "true")
             btn.setProperty("active", "false")
             btn.setCursor(Qt.CursorShape.PointingHandCursor)

@@ -320,7 +320,6 @@ class RecordingStudioPage(QWidget):
         self._controller.data_changed.connect(self._refresh_library)
 
         self._populate_devices()
-        self._sync_from_settings(self._controller.get_settings())
         self._on_recording_state(self._controller.is_recording, "Ready")
         self._refresh_library()
 

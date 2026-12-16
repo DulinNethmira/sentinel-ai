@@ -106,22 +106,30 @@ class CoachingCentrePage(QWidget):
         asset_row.addWidget(self.audio_combo, 1)
 
         self.play_btn = QPushButton("  Play")
+        self.play_btn.setAccessibleName("Play or pause voice debrief")
+        self.play_btn.setToolTip("Play or pause the generated coaching audio")
         self.play_btn.setProperty("variant", "primary")
         self.play_btn.setIcon(make_icon("play", "#FFFFFF", 14))
         self.play_btn.clicked.connect(self._controller.toggle_audio_playback)
         asset_row.addWidget(self.play_btn)
 
         self.replay_btn = QPushButton("Replay")
+        self.replay_btn.setAccessibleName("Replay voice debrief")
+        self.replay_btn.setToolTip("Restart audio playback from the beginning")
         self.replay_btn.setIcon(make_icon("refresh", "#CBD5E1", 14))
         self.replay_btn.clicked.connect(self._controller.replay_audio_playback)
         asset_row.addWidget(self.replay_btn)
 
         self.stop_audio_btn = QPushButton("  Stop")
+        self.stop_audio_btn.setAccessibleName("Stop voice debrief")
+        self.stop_audio_btn.setToolTip("Stop voice playback and reset position")
         self.stop_audio_btn.setIcon(make_icon("stop", "#CBD5E1", 14))
         self.stop_audio_btn.clicked.connect(self._controller.stop_audio_playback)
         asset_row.addWidget(self.stop_audio_btn)
 
         self.clean_cache_btn = QPushButton("Clean Cache")
+        self.clean_cache_btn.setAccessibleName("Clean voice audio cache")
+        self.clean_cache_btn.setToolTip("Delete expired cached WAV files outside active playback")
         self.clean_cache_btn.setIcon(make_icon("trash", "#CBD5E1", 14))
         self.clean_cache_btn.clicked.connect(self._controller.cleanup_voice_cache)
         asset_row.addWidget(self.clean_cache_btn)
@@ -131,10 +139,19 @@ class CoachingCentrePage(QWidget):
         live_ctrl_row.setSpacing(12)
         live_ctrl_row.addWidget(QLabel("Vol:"))
         self.voice_vol_slider = QSlider(Qt.Orientation.Horizontal)
+        self.voice_vol_slider.setAccessibleName("Voice coach playback volume")
+        self.voice_vol_slider.setToolTip("Adjust spoken coaching audio volume")
         self.voice_vol_slider.setRange(0, 100)
         self.voice_vol_slider.setFixedWidth(110)
         self.voice_vol_slider.sliderReleased.connect(
             lambda: self._controller.set_audio_volume_live(self.voice_vol_slider.value())
+        )
+        self.voice_vol_slider.valueChanged.connect(
+            lambda val: (
+                self._controller.set_audio_volume_live(val)
+                if not self.voice_vol_slider.isSliderDown()
+                else None
+            )
         )
         live_ctrl_row.addWidget(self.voice_vol_slider)
 

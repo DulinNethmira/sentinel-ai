@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import subprocess
+import time
 from dataclasses import dataclass
 
 from sentinel_ai.capture.displays import enumerate_desktop_loopback_devices
@@ -16,6 +17,8 @@ _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 _ENCODER_PRIORITY = ("h264_nvenc", "h264_qsv", "h264_amf", "libx264")
 _RUNTIME_ENCODER_CACHE: dict[str, list[str]] = {}
 _BACKEND_CACHE: dict[str, list[str]] = {}
+_LOOPBACK_PROBE_CACHE: tuple[float, bool] | None = None
+_LOOPBACK_CACHE_TTL_SEC = 4.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,8 +54,25 @@ def probe_runtime_encoders(
     if not force_refresh and ffmpeg_path in _RUNTIME_ENCODER_CACHE:
         return list(_RUNTIME_ENCODER_CACHE[ffmpeg_path])
 
+    candidates = list(_ENCODER_PRIORITY)
+    try:
+        listed = subprocess.run(
+            [ffmpeg_path, "-hide_banner", "-encoders"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            creationflags=_NO_WINDOW,
+        )
+        if listed.returncode == 0:
+            encoder_text = listed.stdout + listed.stderr
+            filtered = [enc for enc in _ENCODER_PRIORITY if enc in encoder_text]
+            if filtered:
+                candidates = filtered
+    except Exception as exc:
+        logger.debug("FFmpeg encoder listing failed cleanly: %s", exc)
+
     verified: list[str] = []
-    for enc in _ENCODER_PRIORITY:
+    for enc in candidates:
         try:
             proc = subprocess.run(
                 [
@@ -151,6 +171,20 @@ def parse_resolution_option(
     return max(2, w - (w % 2)), max(2, h - (h % 2))
 
 
+def _has_cached_loopback(*, force_refresh: bool = False) -> bool:
+    global _LOOPBACK_PROBE_CACHE
+    now = time.monotonic()
+    if (
+        not force_refresh
+        and _LOOPBACK_PROBE_CACHE is not None
+        and (now - _LOOPBACK_PROBE_CACHE[0]) < _LOOPBACK_CACHE_TTL_SEC
+    ):
+        return _LOOPBACK_PROBE_CACHE[1]
+    has_loopback = len(enumerate_desktop_loopback_devices()) > 0
+    _LOOPBACK_PROBE_CACHE = (now, has_loopback)
+    return has_loopback
+
+
 def detect_capture_capabilities(
     source: CaptureSource, ffmpeg_path: str | None
 ) -> CaptureCapabilities:
@@ -174,7 +208,7 @@ def detect_capture_capabilities(
     if source.refresh_hz >= 118.0:
         fps_options.append(120)
 
-    has_loopback = len(enumerate_desktop_loopback_devices()) > 0
+    has_loopback = _has_cached_loopback()
     return CaptureCapabilities(
         ffmpeg_available=bool(ffmpeg_path),
         available_encoders=encoders,

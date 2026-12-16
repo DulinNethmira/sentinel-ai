@@ -84,6 +84,8 @@ class VideoTimelineWidget(QWidget):
         self.time_lbl = QLabel("00:00 / 00:00")
         self.time_lbl.setProperty("role", "muted")
         self.seek_slider = QSlider(Qt.Orientation.Horizontal)
+        self.seek_slider.setAccessibleName("Video timeline seek bar")
+        self.seek_slider.setToolTip("Scrub through the recorded match timeline")
         self.seek_slider.setRange(0, 0)
         self.seek_slider.sliderPressed.connect(lambda: setattr(self, "_seeking", True))
         self.seek_slider.sliderReleased.connect(self._on_slider_released)
@@ -94,11 +96,15 @@ class VideoTimelineWidget(QWidget):
         ctrl_row = QHBoxLayout()
         ctrl_row.setSpacing(8)
         self.play_btn = QPushButton("  Play")
+        self.play_btn.setAccessibleName("Play or pause match video")
+        self.play_btn.setToolTip("Play or pause the recorded gameplay clip")
         self.play_btn.setProperty("variant", "primary")
         self.play_btn.setIcon(make_icon("play", "#FFFFFF", 13))
         self.play_btn.clicked.connect(self.toggle_playback)
 
         self.mute_btn = QPushButton("Mute Game Audio")
+        self.mute_btn.setAccessibleName("Mute game video audio")
+        self.mute_btn.setToolTip("Mute or unmute desktop game audio during review")
         self.mute_btn.setCheckable(True)
         self.mute_btn.toggled.connect(self._on_mute_toggled)
 
@@ -118,6 +124,7 @@ class VideoTimelineWidget(QWidget):
         obs_card.body_layout().addLayout(obs_hdr)
 
         self.events_list = QListWidget()
+        self.events_list.setAccessibleName("Analyzed timeline markers")
         self.events_list.setMinimumHeight(145)
         self.events_list.currentRowChanged.connect(self._on_event_row_selected)
         obs_card.body_layout().addWidget(self.events_list)
@@ -145,6 +152,10 @@ class VideoTimelineWidget(QWidget):
         insp_l.addWidget(self.obs_body_lbl)
 
         self.play_obs_voice_btn = QPushButton("  Play Voice Explanation")
+        self.play_obs_voice_btn.setAccessibleName("Play voice explanation for selected marker")
+        self.play_obs_voice_btn.setToolTip(
+            "Synthesize and play spoken coaching feedback for the selected timestamp"
+        )
         self.play_obs_voice_btn.setProperty("variant", "primary")
         self.play_obs_voice_btn.setIcon(make_icon("play", "#FFFFFF", 13))
         self.play_obs_voice_btn.setEnabled(False)
@@ -167,6 +178,16 @@ class VideoTimelineWidget(QWidget):
         self._player.positionChanged.connect(self._on_position_changed)
         self._player.durationChanged.connect(self._on_duration_changed)
         self._player.playbackStateChanged.connect(self._sync_play_button)
+
+    def release_media(self) -> None:
+        """Stop playback and release any active Windows MP4 handle."""
+        self._player.stop()
+        self._player.setSource(QUrl())
+        self._loaded_path = ""
+        self._duration_sec = 0.0
+        self.seek_slider.setRange(0, 0)
+        self.time_lbl.setText("00:00 / 00:00")
+        self.video_status_lbl.setText("Load a completed recording to inspect timeline playback.")
 
     def load_match(self, session: RecordingSession, report: MatchAnalysisReport) -> None:
         """Bind a local recording file and populate synchronized timeline markers."""

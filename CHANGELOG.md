@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **Product Refinement, Startup Caching & Accessibility Polish (`Stage 8`):**
+  - Optimized hardware capability probing (`probe_runtime_encoders` pre-filters compiled FFmpeg encoders and `_has_cached_loopback` adds short TTL caching) and removed redundant initial UI sync calls in `RecordingStudioPage`.
+  - Added clean Windows media handle release (`VideoTimelineWidget.release_media()` plus `QMediaPlayer.setSource(QUrl())` on shutdown, deletion, and history wipe) to prevent file locks when deleting recordings or clearing cached audio.
+  - Added SQLite `PRAGMA busy_timeout = 30000` and `PRAGMA temp_store = MEMORY` in `DatabaseManager.connect()` for improved database reliability.
+  - Enhanced desktop UI polish and accessibility: added QSS rules for `QListWidget`, `QToolTip`, and keyboard `:focus` rings across buttons/tabs/sliders, added animated pulse feedback to `LoadingBanner`, added accessible names/tooltips across sidebar navigation and voice/video controls, and fixed slider track-click/keyboard volume persistence in `CoachingCentrePage`.
 - **Final Integration, Error Hardening & Windows Release Packaging (`Stage 7`):**
   - Added `format_friendly_gemini_error()` and 120s HTTP request timeouts in `GeminiClientAdapter`, clearer duplicate-upload warnings and `_analyzing_recording_ids` locks in `AppController`/`MatchAnalysisPage`, and frozen-bundle FFmpeg/FFprobe resolution (`resolve_ffmpeg_executable`, `resolve_ffprobe_executable`) for PyInstaller builds.
   - Added Windows PyInstaller packaging spec ([packaging/sentinel_ai.spec](packaging/sentinel_ai.spec)), automated build + smoke-test script ([scripts/build_windows.ps1](scripts/build_windows.ps1)), [docs/INSTALLATION_AND_BUILD.md](docs/INSTALLATION_AND_BUILD.md), and [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).

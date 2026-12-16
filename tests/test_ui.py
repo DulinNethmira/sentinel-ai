@@ -603,3 +603,30 @@ def test_match_analysis_page_runs_pipeline_and_displays_rich_sections(
     assert "Credentials Not Configured" in comp_page.connection_badge.text()
 
     window.close()
+
+
+def test_prompt9_accessibility_loading_and_media_release(qtbot, tmp_path: Path) -> None:
+    controller = _build_controller(tmp_path)
+    window = SentinelMainWindow(controller)
+    qtbot.addWidget(window)
+
+    # Every sidebar navigation button exposes accessible name & tooltip
+    for key, btn in window.sidebar._buttons.items():
+        assert btn.accessibleName(), f"Missing accessibleName on nav button {key}"
+        assert btn.toolTip(), f"Missing toolTip on nav button {key}"
+
+    # LoadingBanner starts/stops animated indicator cleanly
+    window.loading_banner.set_loading(True, "Uploading gameplay clips...")
+    assert window.loading_banner._pulse_timer.isActive()
+    assert "Uploading gameplay clips" in window.loading_banner.label.text()
+    window.loading_banner.set_loading(False)
+    assert not window.loading_banner._pulse_timer.isActive()
+
+    # VideoTimelineWidget releases active media handle safely
+    analysis_page = window._pages["match_analysis"]
+    assert isinstance(analysis_page, MatchAnalysisPage)
+    analysis_page.timeline_widget.release_media()
+    assert analysis_page.timeline_widget._loaded_path == ""
+    assert analysis_page.timeline_widget.time_lbl.text() == "00:00 / 00:00"
+
+    window.close()

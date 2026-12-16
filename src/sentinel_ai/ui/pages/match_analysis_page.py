@@ -920,6 +920,7 @@ class MatchAnalysisPage(QWidget):
             QMessageBox.StandardButton.No,
         )
         if ans == QMessageBox.StandardButton.Yes:
+            self.timeline_widget.release_media()
             self._controller.delete_recording(rec_id, delete_file=False)
 
     def _on_open_in_coaching(self) -> None:

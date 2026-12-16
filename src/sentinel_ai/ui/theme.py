@@ -193,6 +193,9 @@ def build_stylesheet() -> str:
         color: #4D5870;
         border-color: #1C2130;
     }}
+    QPushButton:focus {{
+        border: 1px solid {p.accent_blue};
+    }}
 
     QPushButton[variant="primary"] {{
         background: qlineargradient(
@@ -258,6 +261,42 @@ def build_stylesheet() -> str:
         border: 1px solid {p.border_strong};
         selection-background-color: rgba(139, 92, 246, 0.28);
         outline: 0;
+    }}
+
+    /* Lists & Tooltips */
+    QListWidget {{
+        background-color: {p.bg_input};
+        color: {p.text_primary};
+        border: 1px solid {p.border_subtle};
+        border-radius: 10px;
+        padding: 4px;
+        outline: 0;
+    }}
+    QListWidget::item {{
+        padding: 8px 10px;
+        border-radius: 7px;
+        color: {p.text_secondary};
+    }}
+    QListWidget::item:hover {{
+        background-color: rgba(255, 255, 255, 0.04);
+        color: {p.text_primary};
+    }}
+    QListWidget::item:selected {{
+        background-color: rgba(139, 92, 246, 0.22);
+        color: #F3E8FF;
+        font-weight: 600;
+    }}
+    QToolTip {{
+        background-color: {p.bg_surface_alt};
+        color: {p.text_primary};
+        border: 1px solid {p.border_strong};
+        border-radius: 6px;
+        padding: 6px 10px;
+        font-size: 12px;
+    }}
+    QTabBar::tab:focus, QSlider:focus {{
+        outline: none;
+        border-bottom: 2px solid {p.accent_blue};
     }}
 
     /* Checkboxes & Sliders */

@@ -1586,6 +1586,7 @@ class AppController(QObject):
         if self._voice_cancel_event is not None:
             self._voice_cancel_event.set()
         self._media_player.stop()
+        self._media_player.setSource(QUrl())
         self._current_audio_asset = None
 
         reports_deleted = self.analyses_repo.delete_all_reports()
@@ -2201,6 +2202,7 @@ class AppController(QObject):
             self._voice_cancel_event.set()
         self.mic_recorder.cancel()
         self._media_player.stop()
+        self._media_player.setSource(QUrl())
         if self.is_recording:
             try:
                 info, meta = self._recorder.stop()
