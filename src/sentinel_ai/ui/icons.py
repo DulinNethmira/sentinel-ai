@@ -2,8 +2,23 @@
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QIcon, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
+
+
+def resolve_ui_asset(filename: str) -> Path | None:
+    """Resolve a bundled UI image asset in source checkouts or frozen PyInstaller bundles."""
+    candidates: list[Path] = [Path(__file__).resolve().parent / "assets" / filename]
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        candidates.append(Path(str(meipass)) / "sentinel_ai" / "ui" / "assets" / filename)
+    for path in candidates:
+        if path.is_file():
+            return path
+    return None
 
 
 def make_icon(name: str, color: str = "#A5B4CB", size: int = 18) -> QIcon:
@@ -32,9 +47,23 @@ def make_icon(name: str, color: str = "#A5B4CB", size: int = 18) -> QIcon:
 
 
 def make_brand_pixmap(size: int = 32) -> QPixmap:
-    """Render the OBSIDIAN GLASS SENTINEL AI emblem."""
+    """Load the official SENTINEL AI logo icon at 2x HiDPI (vector fallback if missing)."""
     scale = 2
-    pixmap = QPixmap(size * scale, size * scale)
+    target_px = size * scale
+    asset = resolve_ui_asset("sentinel_logo.png")
+    if asset is not None:
+        raw = QPixmap(str(asset))
+        if not raw.isNull():
+            scaled = raw.scaled(
+                target_px,
+                target_px,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            scaled.setDevicePixelRatio(scale)
+            return scaled
+
+    pixmap = QPixmap(target_px, target_px)
     pixmap.fill(Qt.GlobalColor.transparent)
 
     p = QPainter(pixmap)
@@ -72,6 +101,25 @@ def make_brand_pixmap(size: int = 32) -> QPixmap:
     p.end()
     pixmap.setDevicePixelRatio(scale)
     return pixmap
+
+
+def make_banner_pixmap(width: int = 280, height: int = 148) -> QPixmap | None:
+    """Load the official SENTINEL AI banner card scaled cleanly at 2x HiDPI."""
+    asset = resolve_ui_asset("sentinel_banner.png")
+    if asset is None:
+        return None
+    raw = QPixmap(str(asset))
+    if raw.isNull():
+        return None
+    scale = 2
+    scaled = raw.scaled(
+        width * scale,
+        height * scale,
+        Qt.AspectRatioMode.KeepAspectRatio,
+        Qt.TransformationMode.SmoothTransformation,
+    )
+    scaled.setDevicePixelRatio(scale)
+    return scaled
 
 
 def _draw_glyph(p: QPainter, name: str, s: int, color: QColor) -> None:

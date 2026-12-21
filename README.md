@@ -1,6 +1,10 @@
 <div align="center">
-  <h1>SENTINEL AI</h1>
-  <p><strong>Competitive Gameplay Intelligence</strong></p>
+  <img src="docs/assets/sentinel_banner.png" alt="SENTINEL AI — Competitive Gameplay Coach" width="100%" />
+  <br /><br />
+  <p>
+    <img src="docs/assets/sentinel_logo.png" alt="SENTINEL AI Logo" width="52" align="absmiddle" />&nbsp;&nbsp;
+    <strong>SENTINEL AI — Competitive Gameplay Intelligence</strong>
+  </p>
   <p>Turn recorded rounds into clear, evidence-based coaching.</p>
   <p>
     <img src="https://img.shields.io/badge/platform-Windows-6474FF?style=for-the-badge&logo=windows&logoColor=white" alt="Windows" />

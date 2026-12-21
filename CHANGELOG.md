@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **Official Brand Identity Assets (`src/sentinel_ai/ui/assets`, `docs/assets`):**
+  - Cropped and bundled the official rounded-corner **SENTINEL AI** logo (`sentinel_logo.png`), bordered hero banner card (`sentinel_banner.png`), wide hero artwork (`sentinel_hero_wide.png`), and multi-size Windows icon (`packaging/sentinel_ai.ico`).
+  - Updated `icons.py` (`make_brand_pixmap`, `make_banner_pixmap`, `resolve_ui_asset`) for 2× HiDPI asset loading across the Windows taskbar icon, `CustomTitleBar`, `SidebarRail`, and Dashboard Hero card, plus PyInstaller bundle inclusion in `packaging/sentinel_ai.spec` and `scripts/build_windows.ps1`.
+  - Updated `README.md` header with the official banner and logo artwork.
 - **OBSIDIAN GLASS Complete Desktop GUI Rebuild & Native Frameless Window (`Stage 10`):**
   - Replaced default Windows title bar with native Win32 frameless window chrome ([chrome.py](src/sentinel_ai/ui/chrome.py): `FramelessMainWindow`, `CustomTitleBar`, `apply_native_window_effects`) supporting `WM_NCCALCSIZE`, `WM_GETMINMAXINFO`, 8-edge `WM_NCHITTEST` resizing, double-click maximize/restore, native Snap Layouts (`HTMAXBUTTON`), taskbar integration, DWM dark shadow, Windows 11 rounded corners + Mica backdrop where supported, and static OBSIDIAN GLASS fallback on Windows 10.
   - Built centralized **OBSIDIAN GLASS** design tokens and materials ([theme.py](src/sentinel_ai/ui/theme.py): deep obsidian `#090B12` / midnight navy `#0D1120` surfaces, specular hairline borders, electric violet `#9366FF` / ice blue `#65D9FF` / cyan `#55D7D0` accents, unified typography scale, zero expensive real-time panel blur loops).

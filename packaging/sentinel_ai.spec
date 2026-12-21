@@ -25,7 +25,9 @@ a = Analysis(
     [str(SRC_MAIN)],
     pathex=[str(ROOT / "src")],
     binaries=[],
-    datas=[],
+    datas=[
+        (str(ROOT / "src" / "sentinel_ai" / "ui" / "assets"), "sentinel_ai/ui/assets"),
+    ],
     hiddenimports=hidden,
     hookspath=[],
     hooksconfig={},

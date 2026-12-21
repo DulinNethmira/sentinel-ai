@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
@@ -16,7 +17,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from sentinel_ai.ui.icons import make_icon
+from sentinel_ai.ui.icons import make_banner_pixmap, make_icon
 from sentinel_ai.ui.state import AppController
 from sentinel_ai.ui.widgets import (
     ChartContainer,
@@ -77,6 +78,16 @@ class DashboardPage(QWidget):
         hero_text.addWidget(self.welcome_sub)
         hero_l.addLayout(hero_text, 1)
 
+        actions_col = QVBoxLayout()
+        actions_col.setSpacing(10)
+        banner_pix = make_banner_pixmap(286, 152)
+        if banner_pix is not None:
+            self.hero_banner_lbl = QLabel()
+            self.hero_banner_lbl.setPixmap(banner_pix)
+            self.hero_banner_lbl.setFixedSize(286, 152)
+            self.hero_banner_lbl.setStyleSheet("border: none; background: transparent;")
+            actions_col.addWidget(self.hero_banner_lbl, alignment=Qt.AlignmentFlag.AlignRight)
+
         actions_row = QHBoxLayout()
         actions_row.setSpacing(10)
         self.import_rec_btn = QPushButton("  Import Recording")
@@ -92,7 +103,8 @@ class DashboardPage(QWidget):
 
         actions_row.addWidget(self.import_rec_btn)
         actions_row.addWidget(self.start_rec_btn)
-        hero_l.addLayout(actions_row)
+        actions_col.addLayout(actions_row)
+        hero_l.addLayout(actions_col)
         self._main.addWidget(hero)
 
         # 2. Performance KPI Row (reflows cleanly between 2x2 and 1x4)

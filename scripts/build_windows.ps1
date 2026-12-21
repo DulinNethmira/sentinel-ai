@@ -20,10 +20,11 @@ try {
     $IconOut = Join-Path $Root "packaging\sentinel_ai.ico"
     & $Python -c "
 from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import Qt
 from sentinel_ai.ui.icons import make_brand_pixmap
 app = QApplication([])
 pix = make_brand_pixmap(128)
-ok = pix.save(r'$IconOut', 'ICO')
+ok = pix.toImage().scaled(256, 256, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation).save(r'$IconOut', 'ICO')
 assert ok, 'Failed to render ICO icon'
 "
 
