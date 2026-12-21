@@ -66,12 +66,13 @@ class AISettingsPage(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         root_layout.addWidget(scroll)
 
         container = QWidget()
         scroll.setWidget(container)
         main = QVBoxLayout(container)
-        main.setContentsMargins(26, 22, 26, 28)
+        main.setContentsMargins(24, 18, 24, 24)
         main.setSpacing(16)
 
         # Sticky Save Bar
@@ -266,12 +267,16 @@ class AISettingsPage(QWidget):
         self.local_only_chk = QCheckBox(
             "Local-Only Mode (block all cloud uploads and Gemini API calls)"
         )
+        self.reduced_motion_chk = QCheckBox(
+            "Reduced Motion (disable sidebar & toast UI transitions)"
+        )
         for chk in (
             self.confirm_upload_chk,
             self.delete_remote_chk,
             self.auto_voice_chk,
             self.auto_play_chk,
             self.local_only_chk,
+            self.reduced_motion_chk,
         ):
             priv_card.body_layout().addWidget(chk)
 
@@ -328,11 +333,11 @@ class AISettingsPage(QWidget):
         self.storage_stats_lbl.setWordWrap(True)
         stor_card.body_layout().addWidget(self.storage_stats_lbl)
 
-        clear_cache_btn = QPushButton("Clear Preprocessing & Thumbnail Cache")
+        clear_cache_btn = QPushButton("Clear Preprocessing && Thumbnail Cache")
         clear_cache_btn.clicked.connect(self._on_clear_cache)
         stor_card.body_layout().addWidget(clear_cache_btn)
 
-        self.clear_history_btn = QPushButton("Delete All Player History & Voice Audio")
+        self.clear_history_btn = QPushButton("Delete All Player History && Voice Audio")
         self.clear_history_btn.setProperty("variant", "danger")
         self.clear_history_btn.clicked.connect(self._on_delete_history)
         stor_card.body_layout().addWidget(self.clear_history_btn)
@@ -458,6 +463,7 @@ class AISettingsPage(QWidget):
             self.auto_voice_chk.setChecked(s.auto_generate_voice)
             self.auto_play_chk.setChecked(s.auto_play_voice)
             self.local_only_chk.setChecked(s.local_only_mode)
+            self.reduced_motion_chk.setChecked(s.reduced_motion)
             self.token_budget_spin.setValue(s.monthly_token_budget)
 
             self.rec_dir_input.setText(s.recordings_dir_override or "")
@@ -549,6 +555,7 @@ class AISettingsPage(QWidget):
                 "auto_generate_voice": self.auto_voice_chk.isChecked(),
                 "auto_play_voice": self.auto_play_chk.isChecked(),
                 "local_only_mode": self.local_only_chk.isChecked(),
+                "reduced_motion": self.reduced_motion_chk.isChecked(),
                 "monthly_token_budget": self.token_budget_spin.value(),
                 "recordings_dir_override": rec_override,
                 "ffmpeg_path": ffmpeg_override,

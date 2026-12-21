@@ -260,7 +260,7 @@ def test_populated_report_renders_across_analysis_coaching_history_and_profile(
 
     hist = window._pages["match_history"]
     assert isinstance(hist, MatchHistoryPage)
-    assert hist.table.rowCount() == 1
+    assert hist.match_count == 1
 
     analysis = window._pages["match_analysis"]
     assert isinstance(analysis, MatchAnalysisPage)

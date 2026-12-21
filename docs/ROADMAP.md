@@ -47,3 +47,8 @@ Status legend:
 ## Stage 7 — Windows Packaging & Release QA *(Completed)*
 - [x] Configure `pyinstaller` Windows build (`dist/SENTINEL_AI/SENTINEL_AI.exe`), sidecar/PATH FFmpeg discovery, Windows `AppUserModelID`, and build smoke check (`scripts/build_windows.ps1`).
 - [x] Write and verify end-to-end 14-step acceptance workflow, duplicate-upload protection, friendly error handling, installation/build guide, and troubleshooting documentation.
+
+## Stage 10 — OBSIDIAN GLASS Desktop GUI Rebuild *(Completed)*
+- [x] Implement native Win32 frameless window chrome (`FramelessMainWindow`, `CustomTitleBar`, DWM shadow, Windows 11 Mica/corners, Windows 10 static glass fallback, Snap Layouts hit-testing, edge/corner resizing).
+- [x] Build centralized OBSIDIAN GLASS tokens, reusable glass widget library, collapsible grouped `SidebarRail`, interactive chart hover tooltips, and `reduced_motion` support.
+- [x] Redesign all 8 workspaces cleanly and verify visually via multi-resolution screenshot inspection (`1260×700` inside `1366×768` and `1600×900`).

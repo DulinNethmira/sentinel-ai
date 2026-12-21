@@ -1,4 +1,4 @@
-"""Reusable UI widgets and navigation components."""
+"""Reusable OBSIDIAN GLASS UI widgets and navigation components."""
 
 from __future__ import annotations
 
@@ -8,25 +8,64 @@ from sentinel_ai.ui.widgets.analytics_charts import (
 )
 from sentinel_ai.ui.widgets.common import (
     CardFrame,
+    ChartContainer,
+    CustomScrollArea,
+    EmptyState,
     EmptyStateWidget,
+    GlassButton,
+    GlassCard,
+    GlassPanel,
+    GlassSlider,
+    IconButton,
     LoadingBanner,
+    LoadingIndicator,
+    MetricCard,
+    ModernComboBox,
+    ModernDialog,
+    ModernToggle,
+    ModernTooltip,
+    SearchField,
+    SectionHeader,
     SkillProgressBar,
     SparklineChartWidget,
     StatCard,
     StatusBadge,
     ToastManager,
+    ToastNotification,
 )
-from sentinel_ai.ui.widgets.sidebar import NAV_SECTIONS, NavSectionSpec, SidebarRail
+from sentinel_ai.ui.widgets.sidebar import (
+    NAV_SECTIONS,
+    NavigationItem,
+    NavSectionSpec,
+    SidebarRail,
+)
 from sentinel_ai.ui.widgets.video_timeline import TimelineEventItem, VideoTimelineWidget
 
 __all__ = [
     "NAV_SECTIONS",
     "CardFrame",
+    "ChartContainer",
+    "CustomScrollArea",
     "DualTrendChartWidget",
+    "EmptyState",
     "EmptyStateWidget",
+    "GlassButton",
+    "GlassCard",
+    "GlassPanel",
+    "GlassSlider",
     "HorizontalBarChartWidget",
+    "IconButton",
     "LoadingBanner",
+    "LoadingIndicator",
+    "MetricCard",
+    "ModernComboBox",
+    "ModernDialog",
+    "ModernToggle",
+    "ModernTooltip",
     "NavSectionSpec",
+    "NavigationItem",
+    "SearchField",
+    "SectionHeader",
     "SidebarRail",
     "SkillProgressBar",
     "SparklineChartWidget",
@@ -34,5 +73,6 @@ __all__ = [
     "StatusBadge",
     "TimelineEventItem",
     "ToastManager",
+    "ToastNotification",
     "VideoTimelineWidget",
 ]

@@ -82,6 +82,7 @@ class AppSettings(BaseModel):
     riot_auth_backend_url: str | None = None
     riot_region: Literal["na", "eu", "ap", "kr", "br", "latam"] = "ap"
     sync_riot_after_recording: bool = False
+    reduced_motion: bool = False
 
 
 class SettingsStore:

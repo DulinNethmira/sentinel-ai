@@ -70,7 +70,7 @@ class VideoTimelineWidget(QWidget):
         player_card = CardFrame(subtle=True, padding=14)
         self.video_widget = QVideoWidget()
         self.video_widget.setMinimumHeight(260)
-        self.video_widget.setStyleSheet("background-color: #090C12; border-radius: 8px;")
+        self.video_widget.setStyleSheet("background-color: #090B12; border-radius: 10px;")
         self._player.setVideoOutput(self.video_widget)
         player_card.body_layout().addWidget(self.video_widget)
 
@@ -137,7 +137,7 @@ class VideoTimelineWidget(QWidget):
 
         insp_head = QHBoxLayout()
         self.obs_title_lbl = QLabel("Select a marker to jump to that moment")
-        self.obs_title_lbl.setStyleSheet("font-weight: 700; color: #C4B5FD;")
+        self.obs_title_lbl.setStyleSheet("font-weight: 600; color: #B49AFF;")
         insp_head.addWidget(self.obs_title_lbl, 1)
         self.obs_badge = StatusBadge("—", "neutral")
         insp_head.addWidget(self.obs_badge)

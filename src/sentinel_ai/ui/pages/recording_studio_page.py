@@ -56,16 +56,18 @@ class RecordingStudioPage(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         root_layout.addWidget(scroll)
 
         container = QWidget()
         scroll.setWidget(container)
         main = QVBoxLayout(container)
-        main.setContentsMargins(26, 22, 26, 28)
-        main.setSpacing(18)
+        main.setContentsMargins(24, 18, 24, 24)
+        main.setSpacing(16)
 
         # 1. Recording Status, Live Indicator & Timer Banner
-        self.status_banner = CardFrame(padding=18)
+        self.status_banner = CardFrame(elevated=True, padding=18)
+        self.status_banner.setObjectName("LiveStatusBanner")
         b_row = QHBoxLayout()
         b_row.setSpacing(16)
 
@@ -293,6 +295,21 @@ class RecordingStudioPage(QWidget):
         cfg_grid.addWidget(audio_card, 0, 1)
         cfg_grid.setColumnStretch(0, 1)
         cfg_grid.setColumnStretch(1, 1)
+        for cb in (
+            self.display_combo,
+            self.backend_combo,
+            self.resolution_combo,
+            self.fps_combo,
+            self.quality_combo,
+            self.encoder_combo,
+            self.loopback_combo,
+            self.mic_combo,
+        ):
+            cb.setSizeAdjustPolicy(
+                QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+            )
+            cb.setMinimumContentsLength(12)
+            cb.setMinimumWidth(0)
         main.addLayout(cfg_grid)
 
         # 3. Recording Library Card
@@ -522,6 +539,8 @@ class RecordingStudioPage(QWidget):
             item = self.library_layout.takeAt(0)
             w = item.widget()
             if w is not None:
+                w.hide()
+                w.setParent(None)
                 w.deleteLater()
 
         recordings = self._controller.list_recordings()
@@ -682,8 +701,8 @@ class RecordingStudioPage(QWidget):
             self.status_badge.setText("● LIVE REC")
             self.status_badge.set_tone("danger")
             self.status_banner.setStyleSheet(
-                "QFrame { background-color: rgba(239, 68, 68, 0.08); "
-                "border: 1px solid rgba(239, 68, 68, 0.48); border-radius: 14px; }"
+                "QFrame#LiveStatusBanner { background-color: rgba(239, 68, 68, 0.10); "
+                "border: 1px solid rgba(239, 68, 68, 0.50); border-radius: 14px; }"
             )
         else:
             self._pulse_timer.stop()

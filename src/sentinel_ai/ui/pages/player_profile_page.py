@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QFrame,
@@ -46,12 +47,13 @@ class PlayerProfilePage(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         root_layout.addWidget(scroll)
 
         container = QWidget()
         scroll.setWidget(container)
         main = QVBoxLayout(container)
-        main.setContentsMargins(26, 22, 26, 28)
+        main.setContentsMargins(24, 18, 24, 24)
         main.setSpacing(16)
 
         # Player Identity Card (Editable & Persistent)
@@ -64,7 +66,7 @@ class PlayerProfilePage(QWidget):
         self.save_id_btn.setProperty("variant", "primary")
         self.save_id_btn.clicked.connect(self._on_save_identity)
         id_head.addWidget(self.save_id_btn)
-        self.clear_history_btn = QPushButton("Delete History & Audio")
+        self.clear_history_btn = QPushButton("Delete History && Audio")
         self.clear_history_btn.setProperty("variant", "danger")
         self.clear_history_btn.clicked.connect(self._on_delete_all_history)
         id_head.addWidget(self.clear_history_btn)
@@ -610,4 +612,6 @@ class PlayerProfilePage(QWidget):
             item = layout.takeAt(0)
             w = item.widget()
             if w is not None:
+                w.hide()
+                w.setParent(None)
                 w.deleteLater()

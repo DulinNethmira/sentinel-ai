@@ -62,12 +62,13 @@ class MatchAnalysisPage(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         root_layout.addWidget(scroll)
 
         container = QWidget()
         scroll.setWidget(container)
         main = QVBoxLayout(container)
-        main.setContentsMargins(26, 22, 26, 28)
+        main.setContentsMargins(24, 18, 24, 24)
         main.setSpacing(16)
 
         # Recording-active guardrail banner
@@ -338,7 +339,7 @@ class MatchAnalysisPage(QWidget):
         ov_layout.addLayout(right_col, 0, 1)
         ov_layout.setColumnStretch(0, 3)
         ov_layout.setColumnStretch(1, 2)
-        self.report_tabs.addTab(tab_overview, "Overview & Skills")
+        self.report_tabs.addTab(tab_overview, "Overview · Skills")
 
         # Tab 2: Mechanical & Tactical Mistakes
         tab_mistakes = QWidget()
@@ -359,7 +360,7 @@ class MatchAnalysisPage(QWidget):
         self.mistakes_list_layout.setSpacing(10)
         mk_layout.addLayout(self.mistakes_list_layout)
         mk_layout.addStretch(1)
-        self.report_tabs.addTab(tab_mistakes, "Mistakes & Evidence")
+        self.report_tabs.addTab(tab_mistakes, "Mistakes · Evidence")
 
         # Tab 3: Positive Decisions & Uncertain Observations
         tab_pos_unc = QWidget()
@@ -389,7 +390,7 @@ class MatchAnalysisPage(QWidget):
         pu_grid.addWidget(unc_card, 0, 1)
         pu_grid.setColumnStretch(0, 1)
         pu_grid.setColumnStretch(1, 1)
-        self.report_tabs.addTab(tab_pos_unc, "Positive & Uncertain")
+        self.report_tabs.addTab(tab_pos_unc, "Positive · Uncertain")
 
         # Tab 4: Observable Events
         tab_events = QWidget()
@@ -724,7 +725,9 @@ class MatchAnalysisPage(QWidget):
                             Qt.TransformationMode.SmoothTransformation,
                         )
                     )
-                    thumb.setStyleSheet("border: 1px solid #2E364D; border-radius: 6px;")
+                    thumb.setStyleSheet(
+                        "border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px;"
+                    )
                     body_row.addWidget(thumb)
 
             card.body_layout().addLayout(body_row)
@@ -1040,4 +1043,6 @@ class MatchAnalysisPage(QWidget):
             item = layout.takeAt(0)
             w = item.widget()
             if w is not None:
+                w.hide()
+                w.setParent(None)
                 w.deleteLater()

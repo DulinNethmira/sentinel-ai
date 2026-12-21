@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -60,12 +61,14 @@ class CompetitiveProfilePage(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
 
         content = QWidget()
+        content.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         root = QVBoxLayout(content)
-        root.setContentsMargins(26, 20, 26, 26)
-        root.setSpacing(18)
+        root.setContentsMargins(24, 18, 24, 24)
+        root.setSpacing(16)
 
         # ------------------------------------------------------------------
         # 1. Account Connection (Official RSO & Approval State)
@@ -107,7 +110,7 @@ class CompetitiveProfilePage(QWidget):
         self.connect_riot_btn.clicked.connect(self._on_connect_riot)
         self.refresh_riot_btn = QPushButton("Refresh Account Data")
         self.refresh_riot_btn.clicked.connect(self._controller.sync_riot_account_async)
-        self.disconnect_riot_btn = QPushButton("Disconnect & Purge Riot Data")
+        self.disconnect_riot_btn = QPushButton("Disconnect && Purge Riot Data")
         self.disconnect_riot_btn.setProperty("variant", "danger")
         self.disconnect_riot_btn.clicked.connect(self._on_disconnect_riot)
         acct_btn_row.addWidget(self.connect_riot_btn)
@@ -162,6 +165,7 @@ class CompetitiveProfilePage(QWidget):
         self.rank_staleness_lbl.setProperty("role", "muted")
         self.rank_staleness_lbl.setWordWrap(True)
         overview_card.body_layout().addWidget(self.rank_staleness_lbl)
+        overview_card.body_layout().addStretch(1)
         rank_grid.addWidget(overview_card, 0, 0)
 
         editor_card = CardFrame(padding=18)
@@ -222,6 +226,18 @@ class CompetitiveProfilePage(QWidget):
         form.addRow("Primary Agents", self.agents_input)
         form.addRow("Experience Level", self.exp_input)
         form.addRow("Coaching Goal", self.goals_input)
+        for fld in (
+            self.region_combo,
+            self.rank_combo,
+            self.div_combo,
+            self.rr_input,
+            self.peak_combo,
+            self.act_input,
+            self.agents_input,
+            self.exp_input,
+            self.goals_input,
+        ):
+            fld.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         editor_card.body_layout().addLayout(form)
 
         self.save_profile_btn = QPushButton("Save Manual Competitive Profile")
@@ -591,4 +607,6 @@ class CompetitiveProfilePage(QWidget):
             item = layout.takeAt(0)
             w = item.widget()
             if w is not None:
+                w.hide()
+                w.setParent(None)
                 w.deleteLater()

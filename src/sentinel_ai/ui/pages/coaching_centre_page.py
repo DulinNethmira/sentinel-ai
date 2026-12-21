@@ -47,12 +47,13 @@ class CoachingCentrePage(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         root_layout.addWidget(scroll)
 
         container = QWidget()
         scroll.setWidget(container)
         main = QVBoxLayout(container)
-        main.setContentsMargins(26, 22, 26, 28)
+        main.setContentsMargins(24, 18, 24, 24)
         main.setSpacing(16)
 
         # Active recording guard banner
@@ -431,7 +432,7 @@ class CoachingCentrePage(QWidget):
         kb_grid.addWidget(notes_card, 0, 1)
         kb_grid.setColumnStretch(0, 1)
         kb_grid.setColumnStretch(1, 1)
-        self.tabs.addTab(tab_kb, "Knowledge Library & Notes")
+        self.tabs.addTab(tab_kb, "Knowledge Library · Notes")
 
         self._controller.data_changed.connect(self.refresh)
         self._controller.settings_changed.connect(self._sync_voice_badge)
@@ -958,4 +959,6 @@ class CoachingCentrePage(QWidget):
             item = layout.takeAt(0)
             w = item.widget()
             if w is not None:
+                w.hide()
+                w.setParent(None)
                 w.deleteLater()
