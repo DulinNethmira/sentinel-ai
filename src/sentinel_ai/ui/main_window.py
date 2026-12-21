@@ -217,6 +217,12 @@ class SentinelMainWindow(FramelessMainWindow):
         reduced = bool(self._controller.get_settings().reduced_motion)
         self.sidebar.reduced_motion = reduced
         self.toast_manager.reduced_motion = reduced
+        analysis_page = self._pages.get("match_analysis")
+        if isinstance(analysis_page, MatchAnalysisPage):
+            analysis_page.progress_card.set_reduced_motion(reduced)
+        coaching_page = self._pages.get("coaching_centre")
+        if isinstance(coaching_page, CoachingCentrePage):
+            coaching_page.voice_wave.set_reduced_motion(reduced)
 
     def _refresh_header_context(self) -> None:
         profile = self._controller.get_profile()

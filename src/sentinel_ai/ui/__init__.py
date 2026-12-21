@@ -14,13 +14,27 @@ from sentinel_ai.ui.chrome import (
     FramelessMainWindow,
     apply_native_window_effects,
 )
+from sentinel_ai.ui.loading import (
+    AnalysisIntelligencePanel,
+    LoadingManager,
+    SentinelEmptyState,
+    SentinelLoadingDialog,
+    SentinelLoadingOverlay,
+    SentinelProgressBar,
+    SentinelProgressStep,
+    SentinelSpinner,
+    SentinelStatusIndicator,
+    VoiceWaveIndicator,
+    set_button_loading,
+)
 from sentinel_ai.ui.main_window import SentinelMainWindow
+from sentinel_ai.ui.startup import StartupManager, StartupSplashScreen, run_startup_sequence
 from sentinel_ai.ui.state import AppController
 from sentinel_ai.ui.theme import PALETTE, build_stylesheet
 
 
 def launch_ui(ctx: BootstrapContext) -> int:
-    """Create the QApplication, apply OBSIDIAN GLASS styling, and run the desktop UI."""
+    """Create the QApplication and run the real StartupManager + OBSIDIAN GLASS splash."""
     if sys.platform == "win32":
         try:
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
@@ -34,26 +48,36 @@ def launch_ui(ctx: BootstrapContext) -> int:
     app.setApplicationVersion(__version__)
     app.setOrganizationName("SentinelAI")
 
-    controller = AppController(
-        paths=ctx.paths,
-        settings_store=ctx.settings_store,
-        credentials=ctx.credentials,
-        database=ctx.database,
-    )
-    app.setStyleSheet(build_stylesheet(reduced_motion=controller.get_settings().reduced_motion))
-
-    window = SentinelMainWindow(controller)
-    window.show()
-    return app.exec()
+    reduced = False
+    try:
+        reduced = bool(ctx.settings_store.load().reduced_motion)
+    except Exception:
+        pass
+    app.setStyleSheet(build_stylesheet(reduced_motion=reduced))
+    return run_startup_sequence(ctx)
 
 
 __all__ = [
     "PALETTE",
+    "AnalysisIntelligencePanel",
     "AppController",
     "CustomTitleBar",
     "FramelessMainWindow",
+    "LoadingManager",
+    "SentinelEmptyState",
+    "SentinelLoadingDialog",
+    "SentinelLoadingOverlay",
     "SentinelMainWindow",
+    "SentinelProgressBar",
+    "SentinelProgressStep",
+    "SentinelSpinner",
+    "SentinelStatusIndicator",
+    "StartupManager",
+    "StartupSplashScreen",
+    "VoiceWaveIndicator",
     "apply_native_window_effects",
     "build_stylesheet",
     "launch_ui",
+    "run_startup_sequence",
+    "set_button_loading",
 ]

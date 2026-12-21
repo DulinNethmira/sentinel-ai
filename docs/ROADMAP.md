@@ -52,3 +52,9 @@ Status legend:
 - [x] Implement native Win32 frameless window chrome (`FramelessMainWindow`, `CustomTitleBar`, DWM shadow, Windows 11 Mica/corners, Windows 10 static glass fallback, Snap Layouts hit-testing, edge/corner resizing).
 - [x] Build centralized OBSIDIAN GLASS tokens, reusable glass widget library, collapsible grouped `SidebarRail`, interactive chart hover tooltips, and `reduced_motion` support.
 - [x] Redesign all 8 workspaces cleanly and verify visually via multi-resolution screenshot inspection (`1260×700` inside `1366×768` and `1600×900`).
+
+## Stage 11 — Startup Experience & Intelligent Loading System *(Completed)*
+- [x] Implement frameless OBSIDIAN GLASS `StartupSplashScreen` with official logo, rotating scanning ring, progress illumination, and inline error/recovery panel (`Retry`, `Reset Settings`, `Exit`).
+- [x] Implement real 5-phase `StartupManager` (app environment & corrupted `settings.json` backup recovery, SQLite `PRAGMA quick_check` & migrations, local-only service init with zero startup Gemini/Riot network calls, workspace construction, smooth fade handoff).
+- [x] Build centralized `LoadingManager`, `SentinelSpinner`, `SentinelProgressBar`, `SentinelLoadingOverlay`, `SentinelLoadingDialog`, `SentinelStatusIndicator`, `SentinelProgressStep`, `SentinelEmptyState`, `set_button_loading`, `VoiceWaveIndicator`, and 8-stage `AnalysisIntelligencePanel`.
+- [x] Verify timer cleanup on `hideEvent`, `reduced_motion` sync, visual screenshots, and resource overhead (`tests/test_startup_and_loading.py`).

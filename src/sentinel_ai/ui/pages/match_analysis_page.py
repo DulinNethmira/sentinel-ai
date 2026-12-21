@@ -16,7 +16,6 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QMessageBox,
-    QProgressBar,
     QPushButton,
     QScrollArea,
     QStackedWidget,
@@ -29,6 +28,7 @@ from PySide6.QtWidgets import (
 
 from sentinel_ai.persistence import MatchAnalysisReport, RecordingSession, StructuredFinding
 from sentinel_ai.ui.icons import make_icon
+from sentinel_ai.ui.loading import AnalysisIntelligencePanel, set_button_loading
 from sentinel_ai.ui.state import AppController
 from sentinel_ai.ui.widgets import (
     CardFrame,
@@ -127,26 +127,12 @@ class MatchAnalysisPage(QWidget):
         toolbar.body_layout().addLayout(tb_row)
         main.addWidget(toolbar)
 
-        # Inline Analysis Progress & Cancellation Card
-        self.progress_card = CardFrame(padding=16)
-        pr_row = QHBoxLayout()
-        pr_row.setSpacing(12)
-        pr_col = QVBoxLayout()
-        pr_col.setSpacing(6)
-        self.progress_lbl = QLabel("Preprocessing video for Gemini review...")
-        self.progress_lbl.setStyleSheet("font-weight: 600;")
-        self.progress_bar = QProgressBar()
-        self.progress_bar.setRange(0, 100)
-        self.progress_bar.setValue(0)
-        pr_col.addWidget(self.progress_lbl)
-        pr_col.addWidget(self.progress_bar)
-        pr_row.addLayout(pr_col, 1)
-
-        self.cancel_analysis_btn = QPushButton("Cancel Analysis")
-        self.cancel_analysis_btn.setProperty("variant", "danger")
-        self.cancel_analysis_btn.clicked.connect(self._controller.cancel_post_match_analysis)
-        pr_row.addWidget(self.cancel_analysis_btn)
-        self.progress_card.body_layout().addLayout(pr_row)
+        # Inline Specialized Gemini Intelligence Processing Panel
+        self.progress_card = AnalysisIntelligencePanel()
+        self.progress_card.cancel_requested.connect(self._controller.cancel_post_match_analysis)
+        self.progress_lbl = self.progress_card.status_lbl
+        self.progress_bar = self.progress_card.progress_bar
+        self.cancel_analysis_btn = self.progress_card.cancel_btn
         self.progress_card.setVisible(False)
         main.addWidget(self.progress_card)
 
@@ -887,16 +873,15 @@ class MatchAnalysisPage(QWidget):
         self._controller.request_post_match_analysis_async(rec_id)
 
     def _on_analysis_progress(self, active: bool, pct: int, message: str) -> None:
-        self.progress_card.setVisible(active)
-        if active:
-            self.progress_bar.setValue(max(0, min(100, pct)))
-            self.progress_lbl.setText(message)
+        self.progress_card.update_progress(active, pct, message)
         can_run = (
             bool(self.rec_combo.currentData())
             and not self._controller.is_recording
             and not active
         )
-        self.analyze_btn.setEnabled(can_run)
+        set_button_loading(self.analyze_btn, active, "Analyzing...")
+        if not active:
+            self.analyze_btn.setEnabled(can_run)
         self.no_report_empty.action_btn.setEnabled(can_run)
 
     def _on_open_folder(self) -> None:

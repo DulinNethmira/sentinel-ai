@@ -28,6 +28,7 @@ from sentinel_ai.coaching import CoachingFindingCard
 from sentinel_ai.knowledge import COACHING_KNOWLEDGE_PILLARS, get_knowledge_pillar
 from sentinel_ai.persistence import MatchAnalysisReport, MistakeCategory
 from sentinel_ai.ui.icons import make_icon
+from sentinel_ai.ui.loading import VoiceWaveIndicator, set_button_loading
 from sentinel_ai.ui.state import AppController
 from sentinel_ai.ui.widgets import CardFrame, EmptyStateWidget, StatusBadge
 
@@ -188,6 +189,19 @@ class CoachingCentrePage(QWidget):
         self.script_preview.setProperty("role", "muted")
         self.script_preview.setWordWrap(True)
         voice_card.body_layout().addWidget(self.script_preview)
+
+        self.voice_synth_row = QFrame()
+        self.voice_synth_row.setProperty("material", "panel")
+        vs_l = QHBoxLayout(self.voice_synth_row)
+        vs_l.setContentsMargins(12, 8, 12, 8)
+        vs_l.setSpacing(10)
+        self.voice_wave = VoiceWaveIndicator()
+        vs_l.addWidget(self.voice_wave)
+        self.voice_synth_lbl = QLabel("Preparing your coaching session...")
+        self.voice_synth_lbl.setStyleSheet("color: #9CE8FF; font-size: 12px; font-weight: 600;")
+        vs_l.addWidget(self.voice_synth_lbl, 1)
+        self.voice_synth_row.setVisible(False)
+        voice_card.body_layout().addWidget(self.voice_synth_row)
         main.addWidget(voice_card)
 
         # Main Coaching Tabs
@@ -440,9 +454,17 @@ class CoachingCentrePage(QWidget):
         self._controller.audio_state_changed.connect(self._sync_audio_controls)
         self._controller.recording_state_changed.connect(self._on_recording_state)
         self._controller.mic_state_changed.connect(self._on_mic_state)
+        self._controller.voice_synthesis_changed.connect(self._on_voice_synthesis_state)
 
         self._render_selected_pillar()
         self.refresh()
+
+    def _on_voice_synthesis_state(self, active: bool, message: str) -> None:
+        self.voice_synth_row.setVisible(active)
+        self.voice_wave.set_active(active)
+        if message:
+            self.voice_synth_lbl.setText(message)
+        set_button_loading(self.gen_voice_btn, active, "Generating...")
 
     def select_report(self, report_id: str) -> None:
         self._selected_report_id = report_id
