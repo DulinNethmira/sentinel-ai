@@ -6,7 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-24
+
 ### Added
+- **v1.0.0 Public Release Packaging, Automated Dependency Installer & Legal Docs (`Stage 12`):**
+  - Added Inno Setup 6 Windows x64 installer ([packaging/sentinel\_ai\_setup.iss](packaging/sentinel_ai_setup.iss)) and dependency bootstrapper ([packaging/bootstrap\_deps.ps1](packaging/bootstrap_deps.ps1)) that automatically verifies/installs **Microsoft Visual C++ 2015–2022 Redistributable (x64)** and **FFmpeg / FFprobe** (`gyan.dev` essentials sidecar into `{app}\ffmpeg\`, with `winget install Gyan.FFmpeg` fallback — zero GPL binaries redistributed inside the repo or installer).
+  - Added end-to-end release script ([scripts/build\_release.ps1](scripts/build_release.ps1)) generating `SENTINEL_AI_Setup_v1.0.0_win64.exe`, `SENTINEL_AI_v1.0.0_win64_portable.zip`, and `SHA256SUMS.txt`.
+  - Added MIT [LICENSE](LICENSE), [CODE\_OF\_CONDUCT.md](CODE_OF_CONDUCT.md), and [RELEASE\_NOTES\_v1.0.0.md](RELEASE_NOTES_v1.0.0.md); bumped version to `1.0.0` in `pyproject.toml` and `sentinel_ai.__init__`.
+  - Upgraded public website ([`site/`](site/)) deployed to `https://sentinel-ai-coach.github.io/` with interactive Rank-Adaptive Coach Preview, 5-screen desktop showcase, `changelog.html`, `404.html`, `robots.txt`, `sitemap.xml`, Privacy Policy, and Terms of Service.
+  - Removed hard string truncation (`[:48]`, `[:42]`) on `CompetitiveProfilePage` metric card captions so full source/trend text wraps cleanly.
 - **Premium Startup Experience & Intelligent Loading Animation System (`Stage 11`):**
   - Added frameless **OBSIDIAN GLASS** `StartupSplashScreen` and real 5-phase `StartupManager` ([startup.py](src/sentinel_ai/ui/startup.py)): official `sentinel_logo.png` emblem inside a rotating vector scanning ring (`_SplashEmblemStage`), real sequential phases (`Initializing SENTINEL...` → `Preparing your coaching environment...` → `Loading intelligence systems...` → `Preparing your workspace...` → `SENTINEL IS READY`) with zero artificial sleeps and zero startup Gemini/Riot network calls, non-destructive corrupted `settings.json` backup (`settings.corrupt.json`) + warning toast, inline error/recovery panel (`Retry` / `Reset Settings` / `Exit`), and smooth fade-in transition into `SentinelMainWindow` while halting splash timers immediately.
   - Added centralized loading system ([loading.py](src/sentinel_ai/ui/loading.py)): `LoadingManager` (duplicate-submission guard), `SentinelSpinner`, `SentinelProgressBar`, `SentinelStatusIndicator`, `SentinelProgressStep`, `SentinelLoadingOverlay`, `SentinelLoadingDialog`, `SentinelEmptyState`, `set_button_loading`, `VoiceWaveIndicator` (`"Preparing your coaching session..."` wired to `voice_synthesis_changed`), and `AnalysisIntelligencePanel` (central radar emblem + 8-stage Gemini pipeline timeline wired into `MatchAnalysisPage`). All animated widgets stop their timers automatically on `hideEvent` and respect `reduced_motion`.

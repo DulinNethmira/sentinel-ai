@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Changelog — SENTINEL AI v1.0.0</title>
+  <meta name="description" content="Release history and changelog for SENTINEL AI v1.0.0 Windows desktop coaching platform." />
+  <link rel="canonical" href="https://sentinel-ai-coach.github.io/changelog.html" />
+  <link rel="icon" href="assets/sentinel_logo.png" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html">
+        <img src="assets/sentinel_logo.png" alt="SENTINEL AI emblem" width="32" height="32" />
+        <span>SENTINEL AI</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="index.html#workflow">Workflow</a>
+        <a href="index.html#integrity">Riot Policy</a>
+        <a href="changelog.html" aria-current="page">Changelog</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-primary btn-sm" href="index.html#download">Download v1.0.0</a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-label="Toggle menu">Menu</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="legal-wrap">
+    <h1>Changelog</h1>
+    <p class="legal-updated">Latest stable release: v1.0.0 (December 24, 2026)</p>
+
+    <h2>v1.0.0: First Public Windows Release</h2>
+    <p>
+      SENTINEL AI v1.0.0 brings together the complete post-match VALORANT coaching desktop suite
+      with a one-click Windows installer that handles runtime prerequisites automatically.
+    </p>
+    <ul>
+      <li><strong>Automated Windows Installer:</strong> Inno Setup 6 x64 installer (<code>SENTINEL_AI_Setup_v1.0.0_win64.exe</code>) installs the app, creates Start Menu and optional Desktop shortcuts, checks/installs Microsoft VC++ 2015-2022 Redistributable (x64), and automatically sets up FFmpeg and FFprobe (via official <code>gyan.dev</code> essentials zip into <code>ffmpeg\</code>, with WinGet fallback).</li>
+      <li><strong>OBSIDIAN GLASS Desktop Shell:</strong> Native Win32 frameless window chrome with Windows 11 Mica/rounded corners (Windows 10 static fallback), collapsible sidebar, 8 cohesive workspaces, custom SVG icons, interactive hover tooltips, and reduced-motion support.</li>
+      <li><strong>Branded Startup &amp; Loading System:</strong> Real 5-phase <code>StartupManager</code> splash (SQLite <code>PRAGMA quick_check</code>, corrupted settings backup recovery, zero startup cloud calls), <code>LoadingManager</code>, 8-stage Gemini pipeline visualizer, and voice-wave indicator.</li>
+      <li><strong>Hardware-Accelerated Local Capture:</strong> Zero-copy Desktop Duplication (<code>ddagrab</code>) into NVIDIA NVENC (<code>h264_nvenc</code>) with Intel QSV, <code>gdigrab</code>, and <code>libx264</code> fallbacks, Performance Mode default (1080p / 30 FPS), WASAPI loopback desktop audio, fragmented MP4 crash recovery, and live Win32 / NVML resource telemetry.</li>
+      <li><strong>Post-Match Gemini Multimodal Analysis:</strong> Configurable model selection (<code>gemini-3.8-flash</code> default, <code>gemini-4-hydrogen</code>, <code>gemini-4-neon</code>, <code>gemini-3.5-flash-lite</code>), streaming low-RAM OpenCV keyframe extraction, structured evidence-tagged findings, upload confirmation, cancellation, and readable error handling.</li>
+      <li><strong>Rank-Adaptive Coaching &amp; Personal Memory:</strong> 20-pillar VALORANT curriculum, top-3 prioritized weaknesses in 6-part feedback cards, 7-field drills, 6 rank-adaptive brackets, 3+ match trend verification, synchronized video timeline, and analytics charts.</li>
+      <li><strong>Natural Voice Coach &amp; Mic Q&amp;A:</strong> Official Gemini TTS (<code>gemini-3.8-flash-tts</code> on <code>v1beta</code>) with SHA-256 WAV caching, pause/resume/replay/stop controls, and microphone coaching Q&amp;A (<code>gemini-3.5-transcribe</code>).</li>
+      <li><strong>Riot RSO Integration Architecture (Approval Pending):</strong> Server-side broker relay, DTO parsers, explicit external browser opt-in UI, <strong>Disconnect &amp; Purge Riot Data</strong>, and offline manual rank profile editor.</li>
+    </ul>
+
+    <div class="hero-cta-row" style="margin-top: 2rem;">
+      <a class="btn btn-primary" href="https://github.com/DulinNethmira/sentinel-ai/releases">Download v1.0.0 on GitHub</a>
+      <a class="btn btn-secondary" href="https://github.com/DulinNethmira/sentinel-ai/blob/main/CHANGELOG.md">Full Technical Changelog</a>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <span><strong>SENTINEL AI</strong> · Competitive Gameplay Intelligence</span>
+        <div class="footer-links">
+          <a href="index.html">Home</a>
+          <a href="privacy.html">Privacy Policy</a>
+          <a href="terms.html">Terms of Service</a>
+          <a href="https://github.com/DulinNethmira/sentinel-ai">GitHub</a>
+        </div>
+      </div>
+      <p class="footer-legal">
+        SENTINEL AI isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot
+        Games or anyone officially involved in producing or managing Riot Games properties. Riot
+        Games, VALORANT, and all associated properties are trademarks or registered trademarks of
+        Riot Games, Inc.
+      </p>
+    </div>
+  </footer>
+  <script src="script.js" defer></script>
+</body>
+</html>

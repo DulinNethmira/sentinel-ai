@@ -7,10 +7,17 @@
   </p>
   <p>Turn recorded rounds into clear, evidence-based coaching.</p>
   <p>
-    <img src="https://img.shields.io/badge/platform-Windows-6474FF?style=for-the-badge&logo=windows&logoColor=white" alt="Windows" />
-    <img src="https://img.shields.io/badge/status-early%20development-9B7BFF?style=for-the-badge" alt="Early development" />
+    <img src="https://img.shields.io/badge/release-v1.0.0-9366FF?style=for-the-badge" alt="Release v1.0.0" />
+    <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-6474FF?style=for-the-badge&logo=windows&logoColor=white" alt="Windows" />
     <img src="https://img.shields.io/badge/AI-Google%20Gemini-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Google Gemini" />
     <img src="https://img.shields.io/badge/interface-PySide6-41A58D?style=for-the-badge" alt="PySide6" />
+    <img src="https://img.shields.io/badge/license-MIT-34D399?style=for-the-badge" alt="MIT License" />
+  </p>
+  <p>
+    <a href="https://sentinel-ai-coach.github.io/"><strong>Website</strong></a> ·
+    <a href="https://github.com/DulinNethmira/sentinel-ai/releases"><strong>Download v1.0.0</strong></a> ·
+    <a href="https://sentinel-ai-coach.github.io/privacy.html"><strong>Privacy</strong></a> ·
+    <a href="https://sentinel-ai-coach.github.io/terms.html"><strong>Terms</strong></a>
   </p>
   <p><em>See the pattern. Understand the decision. Improve with intent.</em></p>
 </div>
@@ -25,7 +32,7 @@ Instead of offering generic tips, SENTINEL aims to connect coaching feedback to 
 
 SENTINEL is designed around **post-match review**. It is not an in-match assistant, aim tool, game modification, or anti-cheat bypass.
 
-> **Project status:** **Windows Release Candidate (Stage 11 — OBSIDIAN GLASS UI, Startup/Loading System & Performance-Hardened)**. All core modules—custom native Win32 frameless **OBSIDIAN GLASS** desktop interface (Win11 Mica/corners + Win10 fallback, collapsible rail, interactive charts), real 5-phase branded `StartupSplashScreen` / `StartupManager` & centralized `LoadingManager` (`AnalysisIntelligencePanel` + `VoiceWaveIndicator`), desktop recording (`ddagrab` zero-copy D3D11 -> `h264_nvenc` / `h264_qsv` / `gdigrab` fallback), Performance/Balanced/High presets, Win32/NVML resource telemetry & adaptive capture advisor, streaming low-RAM OpenCV preprocessing, Gemini multimodal analysis (`gemini-3.8-flash`), 20-pillar rank-adaptive coaching intelligence, official Riot RSO integration architecture (pending Riot production approval), Gemini TTS (`gemini-3.8-flash-tts`) + voice conversation (`gemini-3.5-transcribe`), synchronized timeline + analytics, SQLite WAL persistence (schema v6), and standalone PyInstaller Windows bundle (`dist/SENTINEL_AI/SENTINEL_AI.exe`)—are implemented and verified.
+> **Project status:** **v1.0.0 Public Release** — Full Windows Setup installer (`SENTINEL_AI_Setup_v1.0.0_win64.exe` with automatic Visual C++ runtime & FFmpeg setup), portable ZIP bundle, live website at [sentinel-ai-coach.github.io](https://sentinel-ai-coach.github.io/), native Win32 frameless **OBSIDIAN GLASS** desktop UI, real 5-phase `StartupSplashScreen` / `StartupManager` & centralized `LoadingManager`, hardware-accelerated desktop recording (`ddagrab` → `h264_nvenc` / `h264_qsv` / `gdigrab`), Win32/NVML telemetry, Gemini multimodal analysis (`gemini-3.8-flash` default), 20-pillar rank-adaptive coaching, natural Gemini TTS voice coach (`gemini-3.8-flash-tts`), SQLite WAL persistence (schema v6), and official Riot RSO integration architecture (live Riot sync awaits Riot Production Application approval).
 
 ## Product principles
 
@@ -135,6 +142,16 @@ All observations must come from media the user is authorized to capture. The pro
 
 This table is updated as features are implemented and verified. Features are never marked complete based only on generated code.
 
+## End-User Installation (Recommended)
+
+Download **`SENTINEL_AI_Setup_v1.0.0_win64.exe`** from [GitHub Releases](https://github.com/DulinNethmira/sentinel-ai/releases) and run it:
+- Installs SENTINEL AI with Start Menu and optional Desktop shortcuts.
+- Automatically detects and installs **Microsoft Visual C++ 2015–2022 Redistributable (x64)** if missing.
+- Automatically detects and installs **FFmpeg & FFprobe** (official `gyan.dev` essentials archive into `ffmpeg\`, with `winget install Gyan.FFmpeg` fallback).
+- Keeps all user data safely in `%LOCALAPPDATA%\SentinelAI\`.
+
+For the standalone portable build (`SENTINEL_AI_v1.0.0_win64_portable.zip`) or building from source, see [docs/INSTALLATION_AND_BUILD.md](docs/INSTALLATION_AND_BUILD.md).
+
 ## Development setup
 
 ### Prerequisites
@@ -173,12 +190,14 @@ API keys are stored in **Windows Credential Manager** via `sentinel_ai.config.Cr
 - [x] Add natural English voice generation (`gemini-3.8-flash-tts`) and conversational mic coach (`Stage 5`).
 - [x] Build the PySide6 desktop application UI and non-blocking workers (`Stage 6`).
 - [x] Complete reliability QA, 14-step acceptance workflow, and PyInstaller Windows packaging (`Stage 7`).
+- [x] Extreme performance optimization (`ddagrab` → `h264_nvenc`, telemetry), OBSIDIAN GLASS rebuild, brand identity, and Stage 11 startup/loading system (`Stages 9–11`).
+- [x] v1.0.0 public release: Inno Setup Windows installer with automatic FFmpeg & VC++ setup, MIT License, public website (`sentinel-ai-coach.github.io`), and release checksums (`Stage 12`).
 
 See [docs/ROADMAP.md](docs/ROADMAP.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/RIOT_INTEGRATION.md](docs/RIOT_INTEGRATION.md), [docs/INSTALLATION_AND_BUILD.md](docs/INSTALLATION_AND_BUILD.md), and [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for setup, build, and troubleshooting instructions.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) before opening a pull request.
+See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md) before opening a pull request.
 
 ## Disclaimer
 
@@ -188,7 +207,7 @@ The project is intended for educational gameplay recording and post-match review
 
 ## License
 
-No open-source license has been selected yet. Until a license is added to this repository, all rights remain with the project owner and standard copyright restrictions apply. A license will be added when the distribution and contribution model is decided.
+Released under the [MIT License](LICENSE). Third-party tools (FFmpeg/FFprobe and Microsoft Visual C++ Redistributable) are not bundled inside this repository or installer executable; the setup script fetches them directly from their official upstream sources under their respective licenses.
 
 ---
 

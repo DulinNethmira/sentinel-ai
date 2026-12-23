@@ -1,13 +1,23 @@
 # SENTINEL AI — Installation, Build & Release Guide
 
-## 1. End-User Windows Installation & Configuration
+## 1. End-User Windows Installation (Recommended)
 
 ### System Requirements
-- **OS:** Windows 10 or Windows 11 (64-bit)
-- **FFmpeg & FFprobe:** Required for desktop screen capture (`ddagrab` / `gdigrab`) and post-match video proxy normalization.
-  - Install via WinGet: `winget install Gyan.FFmpeg`
-  - Or place `ffmpeg.exe` and `ffprobe.exe` into the sidecar folder `SENTINEL_AI\ffmpeg\` beside `SENTINEL_AI.exe`, or select the path directly in **AI Settings**.
+- **OS:** Windows 10 (1809+) or Windows 11 (64-bit)
 - **Display Mode:** Run VALORANT in **Windowed Fullscreen** for reliable Desktop Duplication capture.
+- **GPU (Recommended):** NVIDIA GPU (e.g., RTX 4060) with current drivers for hardware `h264_nvenc` encoding; Intel QSV (`h264_qsv`) and software `libx264` fallbacks are supported.
+
+### One-Step Setup Installer
+1. Download **`SENTINEL_AI_Setup_v1.0.0_win64.exe`** from [GitHub Releases](https://github.com/DulinNethmira/sentinel-ai/releases).
+2. Run the installer (works per-user without requiring admin rights by default; supports all-users install).
+3. Keep **"Automatically verify and install FFmpeg, FFprobe & Visual C++ runtime"** checked:
+   - Checks for `vcruntime140.dll` / `vcruntime140_1.dll` and silently installs Microsoft's official x64 VC++ Redistributable if missing.
+   - Checks for existing `ffmpeg.exe` / `ffprobe.exe` on `PATH` or in `{app}\ffmpeg\`; if missing, automatically downloads the official `gyan.dev` essentials zip directly into `{app}\ffmpeg\` (with `winget install Gyan.FFmpeg` fallback) and verifies `ffmpeg.exe -version`.
+   - Logs actions to `%LOCALAPPDATA%\SentinelAI\logs\installer_deps.log`.
+4. Launch **SENTINEL AI** from the Start Menu or Desktop shortcut.
+
+### Portable ZIP Alternative
+Unzip `SENTINEL_AI_v1.0.0_win64_portable.zip` anywhere and run `SENTINEL_AI.exe`. Ensure FFmpeg is installed via `winget install Gyan.FFmpeg` or place `ffmpeg.exe` and `ffprobe.exe` under `SENTINEL_AI\ffmpeg\`.
 
 ### First-Run Configuration
 1. Launch `SENTINEL_AI.exe` (all user data is stored in `%LOCALAPPDATA%\SentinelAI\`: `sentinel_ai.db`, `settings.json`, `recordings\`, `audio\`, `processed\`, `thumbnails\`, `logs\`).
@@ -17,11 +27,11 @@
 
 ---
 
-## 2. Building the Standalone Windows Executable (PyInstaller)
+## 2. Building the Executable & Setup Installer
 
 ### Prerequisites
-- Python 3.12+ (64-bit)
-- Git
+- Python 3.12+ (64-bit) & Git
+- [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`) for compiling `SENTINEL_AI_Setup_v<Ver>_win64.exe`
 
 ### Developer Environment Setup
 ```powershell
@@ -32,14 +42,16 @@ pip install -e ".[dev]"
 
 For local development only, `.env.example` documents optional environment variables (`GEMINI_API_KEY`, `SENTINEL_DATA_DIR`, and server-side Riot broker placeholders). Never commit a real `.env` file.
 
-### Building `dist\SENTINEL_AI\SENTINEL_AI.exe`
+### Building Full v1.0+ Release Artifacts
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\build_windows.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\build_release.ps1
 ```
-The script:
-1. Generates `packaging/sentinel_ai.ico` from `sentinel_ai.ui.icons.make_brand_pixmap`.
-2. Builds the windowed PySide6 distribution bundle using [sentinel_ai.spec](../packaging/sentinel_ai.spec).
-3. Smoke-tests `dist\SENTINEL_AI\SENTINEL_AI.exe --check` against an isolated temporary `--data-root`.
+The release script produces inside `dist\release\`:
+1. `SENTINEL_AI_Setup_v1.0.0_win64.exe` (Inno Setup 6 installer with automatic VC++ & FFmpeg bootstrap)
+2. `SENTINEL_AI_v1.0.0_win64_portable.zip` (portable zipped bundle)
+3. `SHA256SUMS.txt` (SHA-256 verification checksums)
+
+To build only the PyInstaller folder (`dist\SENTINEL_AI\SENTINEL_AI.exe`), run `.\scripts\build_windows.ps1`.
 
 ### FFmpeg Distribution Licensing Note
-Common prebuilt Windows FFmpeg distributions (such as `Gyan.FFmpeg`) are compiled with `--enable-gpl --enable-version3`. Because SENTINEL AI has not yet selected an open-source license, GPL FFmpeg binaries are **not** bundled into the repository or proprietary executable by default. End users install FFmpeg independently or supply an LGPL build beside `SENTINEL_AI.exe` under `ffmpeg\`.
+Common prebuilt Windows FFmpeg distributions (such as `Gyan.FFmpeg`) are compiled with `--enable-gpl --enable-version3`. Even though SENTINEL AI uses the MIT License, FFmpeg binaries are **not** bundled inside the repository or installer executable. Instead, `packaging/bootstrap_deps.ps1` downloads FFmpeg directly from official external sources (`gyan.dev` / WinGet) onto the user's machine at install time under FFmpeg's own license terms.

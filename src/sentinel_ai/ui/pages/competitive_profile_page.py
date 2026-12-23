@@ -385,7 +385,7 @@ class CompetitiveProfilePage(QWidget):
         )
         self.kpi_rr.set_data(
             f"{comp.rr} RR" if comp.rr is not None else "Unavailable",
-            comp.rr_provenance.note[:48],
+            comp.rr_provenance.note or "Never estimated",
         )
         self.kpi_act.set_data(
             comp.current_act or "Current Act unset",
@@ -444,7 +444,7 @@ class CompetitiveProfilePage(QWidget):
         adr_txt = f"ADR {summary.adr:.0f}" if summary.adr is not None else "ADR n/a"
         self.car_combat.set_data(
             f"{acs_txt} · {hs_txt}",
-            f"{adr_txt} · {summary.recent_trend_note[:42]}",
+            f"{adr_txt} · {summary.recent_trend_note}",
         )
 
         # Agent & Map panels

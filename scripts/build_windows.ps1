@@ -38,9 +38,11 @@ assert ok, 'Failed to render ICO icon'
 
     Write-Host "3/3 Verifying standalone executable diagnostics..." -ForegroundColor Cyan
     $SmokeDataRoot = Join-Path $env:TEMP ("sentinel_exe_smoke_" + [guid]::NewGuid().ToString("N"))
-    & $ExePath --check --data-root $SmokeDataRoot
-    if ($LASTEXITCODE -ne 0) {
-        throw "Frozen executable --check failed with exit code $LASTEXITCODE"
+    $SmokeProc = Start-Process -FilePath $ExePath `
+        -ArgumentList "--check", "--data-root", "`"$SmokeDataRoot`"" `
+        -Wait -PassThru
+    if ($SmokeProc.ExitCode -ne 0) {
+        throw "Frozen executable --check failed with exit code $($SmokeProc.ExitCode)"
     }
     Remove-Item -Recurse -Force $SmokeDataRoot -ErrorAction SilentlyContinue
 

@@ -58,3 +58,8 @@ Status legend:
 - [x] Implement real 5-phase `StartupManager` (app environment & corrupted `settings.json` backup recovery, SQLite `PRAGMA quick_check` & migrations, local-only service init with zero startup Gemini/Riot network calls, workspace construction, smooth fade handoff).
 - [x] Build centralized `LoadingManager`, `SentinelSpinner`, `SentinelProgressBar`, `SentinelLoadingOverlay`, `SentinelLoadingDialog`, `SentinelStatusIndicator`, `SentinelProgressStep`, `SentinelEmptyState`, `set_button_loading`, `VoiceWaveIndicator`, and 8-stage `AnalysisIntelligencePanel`.
 - [x] Verify timer cleanup on `hideEvent`, `reduced_motion` sync, visual screenshots, and resource overhead (`tests/test_startup_and_loading.py`).
+
+## Stage 12 — v1.0.0 Public Release & Windows Setup Installer *(Completed)*
+- [x] Bump version to `1.0.0` (`pyproject.toml`, `sentinel_ai.__init__`), fix `CompetitiveProfilePage` caption slicing, and add MIT `LICENSE`, `CODE_OF_CONDUCT.md`, and `RELEASE_NOTES_v1.0.0.md`.
+- [x] Build Inno Setup 6 Windows x64 installer (`packaging/sentinel_ai_setup.iss` + `packaging/bootstrap_deps.ps1`) with automatic Visual C++ x64 runtime and FFmpeg/FFprobe setup, plus `scripts/build_release.ps1` producing setup `.exe`, portable `.zip`, and `SHA256SUMS.txt`.
+- [x] Upgrade public website & organization repo (`sentinel-ai-coach/sentinel-ai-coach.github.io`) with v1.0.0 downloads, 5-screen showcase, `changelog.html`, `404.html`, `robots.txt`, `sitemap.xml`, `README.md`, and `LICENSE`.

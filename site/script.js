@@ -102,6 +102,12 @@
       caption:
         "Competitive Profile: Official RSO browser opt-in, data purge controls, and unverified manual rank fallback.",
     },
+    dashboard: {
+      src: "assets/app-dashboard.png",
+      alt: "SENTINEL AI v1.0.0 Dashboard displaying clean honest empty states before matches are analyzed",
+      caption:
+        "Dashboard: Honest empty states with zero fabricated metrics and clear app-metric labelling.",
+    },
     splash: {
       src: "assets/app-splash.png",
       alt: "SENTINEL AI frameless Obsidian Glass startup splash screen",
