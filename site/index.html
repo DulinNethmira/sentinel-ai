@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SENTINEL AI: Post-Match VALORANT Coaching for Windows</title>
+  <meta name="description" content="SENTINEL AI records completed VALORANT matches locally with minimal overhead, reviews gameplay post-match via Google Gemini, and adapts coaching to your competitive rank." />
+  <meta property="og:title" content="SENTINEL AI: Post-Match VALORANT Coaching" />
+  <meta property="og:description" content="Record locally with hardware encoding, review completed rounds with evidence, and track recurring habits over time." />
+  <meta property="og:image" content="assets/sentinel_hero_wide.png" />
+  <link rel="icon" href="assets/sentinel_logo.png" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html">
+        <img src="assets/sentinel_logo.png" alt="SENTINEL AI emblem" width="32" height="32" />
+        <span>SENTINEL AI</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#workflow">Workflow</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#integrity">Riot Policy</a>
+        <a href="#faq">FAQ</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-primary btn-sm" href="#download">Get Windows Build</a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-label="Toggle menu">Menu</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero + Interactive Rank-Adaptive Coaching Fragment -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap">
+        <div class="hero-top">
+          <h1 id="hero-title">Review every round with evidence.</h1>
+          <div class="hero-side">
+            <p class="hero-lead">
+              A Windows desktop coaching app for completed VALORANT recordings. Capture locally
+              with hardware encoding, run post-match Gemini analysis when you choose, and get
+              feedback tuned to your competitive bracket.
+            </p>
+            <div class="hero-cta-row">
+              <a class="btn btn-primary" href="#download">Get Windows Build</a>
+              <a class="text-link" href="#integrity">Read Riot &amp; Vanguard policy →</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Interactive Fragment built directly from rank_adaptive.py -->
+        <div class="stage">
+          <div class="coach-fragment" data-ui>
+            <div class="fragment-bar">
+              <span class="fragment-title">
+                <span class="fragment-dot" aria-hidden="true"></span>
+                <span>Rank-Adaptive Coach Preview</span>
+              </span>
+              <span class="fragment-meta">Illustrative sample · Same peeking mistake, 6 brackets</span>
+            </div>
+
+            <div class="rank-tabs" role="group" aria-label="Select competitive rank bracket">
+              <button class="rank-tab" type="button" data-rank="iron_bronze" aria-pressed="true">Iron &amp; Bronze</button>
+              <button class="rank-tab" type="button" data-rank="silver_gold" aria-pressed="false">Silver &amp; Gold</button>
+              <button class="rank-tab" type="button" data-rank="platinum_diamond" aria-pressed="false">Platinum &amp; Diamond</button>
+              <button class="rank-tab" type="button" data-rank="ascendant" aria-pressed="false">Ascendant</button>
+              <button class="rank-tab" type="button" data-rank="immortal" aria-pressed="false">Immortal</button>
+              <button class="rank-tab" type="button" data-rank="radiant" aria-pressed="false">Radiant</button>
+            </div>
+
+            <div class="fragment-body">
+              <div>
+                <div class="finding-head">
+                  <span class="badge badge-violet" id="rank-badge">Iron &amp; Bronze</span>
+                  <span class="badge badge-ice">Angle Exposure</span>
+                  <span class="badge badge-emerald" id="rank-diff">Beginner drill</span>
+                </div>
+                <p class="finding-text" id="rank-observation">
+                  You are stepping far past cover and exposing yourself to multiple angles at once.
+                  Clear one corner at a time while keeping your crosshair at head level.
+                </p>
+                <p class="finding-fix">
+                  <strong>Recommended adjustment:</strong>
+                  <span id="rank-fix">Slice one common angle at a time from behind hard cover before committing further.</span>
+                </p>
+              </div>
+              <div class="fragment-context">
+                <div class="context-row">
+                  <span class="context-label">Primary coaching focus</span>
+                  <span class="context-val" id="rank-focus">Basic head-level crosshair placement &amp; stopping before firing</span>
+                </div>
+                <div class="context-row">
+                  <span class="context-label">Practice expectation</span>
+                  <span class="context-val" id="rank-expectation">Focus on clean stops, head height, and playing near hard cover.</span>
+                </div>
+                <div class="context-row">
+                  <span class="context-label">Rule of evidence</span>
+                  <span class="context-val">Recorded footage always overrides rank assumptions.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Workflow & Real Desktop Screenshots -->
+    <section id="workflow" class="section-alt" aria-labelledby="workflow-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="workflow-title">Built for post-match review, never live matches.</h2>
+          <p>
+            Select each stage to inspect the actual Windows desktop interface. Every screen shown
+            below is captured directly from the compiled PySide6 application.
+          </p>
+        </div>
+
+        <div class="workflow-grid">
+          <div class="workflow-list" role="group" aria-label="Application screens">
+            <button class="wf-btn" type="button" data-shot="recording" aria-pressed="true">
+              <span class="wf-btn-title">Record gameplay locally</span>
+              <span class="wf-btn-desc">Pick a display, capture via Windows Desktop Duplication and NVENC hardware encoding, and save MP4 files locally. No AI runs while you play.</span>
+            </button>
+            <button class="wf-btn" type="button" data-shot="analysis" aria-pressed="false">
+              <span class="wf-btn-title">Analyze completed footage</span>
+              <span class="wf-btn-desc">Explicitly submit a finished recording to Gemini with an 8-stage progress tracker, upload confirmation, and safe cancellation.</span>
+            </button>
+            <button class="wf-btn" type="button" data-shot="competitive" aria-pressed="false">
+              <span class="wf-btn-title">Opt-in Riot competitive profile</span>
+              <span class="wf-btn-desc">Manual rank entry works offline today. Official RSO browser login and data purge controls are built and wait for Riot Production approval.</span>
+            </button>
+            <button class="wf-btn" type="button" data-shot="splash" aria-pressed="false">
+              <span class="wf-btn-title">Fast, offline-first launch</span>
+              <span class="wf-btn-desc">Five real initialization checks verify settings and SQLite WAL integrity without startup Gemini or Riot network calls.</span>
+            </button>
+          </div>
+
+          <figure class="wf-preview" data-reveal>
+            <img id="wf-img" src="assets/app-recording.png" alt="SENTINEL AI Recording Studio showing monitor selection, Performance Mode preset, and local capture controls" width="1260" height="720" />
+            <figcaption class="wf-caption" id="wf-caption">
+              Recording Studio: Performance Mode (1080p, 30 FPS, hardware encoding) runs locally with zero real-time AI analysis.
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Asymmetric Proof Rows -->
+    <section id="architecture" aria-labelledby="arch-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="arch-title">Lightweight capture. Honest analytics.</h2>
+          <p>
+            Designed for mid-range Windows gaming PCs so gameplay stays smooth, and built to label
+            uncertainty clearly instead of inventing stats or official ratings.
+          </p>
+        </div>
+
+        <div class="proof-stack">
+          <div class="proof-row" data-reveal>
+            <div class="proof-copy">
+              <h3>Hardware capture, zero live AI</h3>
+              <p>
+                Recording Studio separates capture completely from coaching analysis. It prefers
+                zero-copy Desktop Duplication into NVIDIA NVENC (<code>h264_nvenc</code>) with automatic Intel
+                QSV and software fallback when NVENC isn't present.
+              </p>
+              <ul class="proof-points">
+                <li>Default Performance Mode records at 1080p / 30 FPS with bounded queues.</li>
+                <li>Live CPU, RAM, optional NVML GPU telemetry, and FFmpeg drop counters.</li>
+                <li>Fragmented MP4 recovery and safe shutdown protect unfinished clips.</li>
+              </ul>
+            </div>
+            <div class="proof-media">
+              <img class="shutter-img" src="assets/sentinel_hero_wide.png" alt="SENTINEL AI Obsidian Glass hero artwork" loading="lazy" />
+            </div>
+          </div>
+
+          <div class="proof-row reverse" data-reveal>
+            <div class="proof-media">
+              <img src="assets/app-dashboard.png" alt="SENTINEL AI Dashboard displaying clean honest empty states before any matches are analyzed" width="1260" height="720" loading="lazy" />
+            </div>
+            <div class="proof-copy">
+              <h3>No fake numbers. No hidden MMR guesses.</h3>
+              <p>
+                Before you analyze real footage, every metric displays an honest empty state. When
+                you review matches, coaching scores are clearly labelled as app-generated feedback
+                rather than an official VALORANT rank.
+              </p>
+              <ul class="proof-points">
+                <li>Recurring weaknesses require repeated multi-match evidence (3+ games) before marking improvement.</li>
+                <li>Synchronized video timeline pairs timestamps with structured evidence and natural Gemini TTS voice debriefs.</li>
+                <li>Local SQLite WAL storage under <code>%LOCALAPPDATA%\SentinelAI\</code> keeps your history on your PC.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Riot & Vanguard Policy Boundaries -->
+    <section id="integrity" class="section-alt" aria-labelledby="integrity-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="integrity-title">Riot policy &amp; Vanguard safety.</h2>
+          <p>
+            Strict boundaries separate SENTINEL AI from cheats, overlays, and scouting tools. Official
+            Riot API integration stays inactive until Riot approves Production access and RSO.
+          </p>
+        </div>
+
+        <div class="boundary-grid" data-reveal>
+          <div class="boundary-card allow">
+            <h3>Always allowed &amp; enforced</h3>
+            <ul class="boundary-list">
+              <li>Standard OS desktop/display capture (<code>ddagrab</code> / <code>gdigrab</code>) and local MP4 recording.</li>
+              <li>Post-match review triggered explicitly by the player after recording stops.</li>
+              <li>External browser Riot Sign On (RSO) with explicit player opt-in once approved.</li>
+              <li>One-click <strong>Disconnect &amp; Purge Riot Data</strong> clearing tokens, cached matches, and sync logs.</li>
+              <li>Server-side secret isolation: Riot API keys and RSO secrets are never embedded in the Windows executable.</li>
+            </ul>
+          </div>
+
+          <div class="boundary-card block">
+            <h3>Never implemented</h3>
+            <ul class="boundary-list">
+              <li>Reading VALORANT process memory, DLL injection, API hooks, or touching Vanguard.</li>
+              <li>Automated mouse or keyboard input, aim assistance, or recoil control.</li>
+              <li>In-game overlays, live tactical callouts, or analysis while a match is recording.</li>
+              <li>Pre-game opponent scouting or viewing another player's stats without opt-in.</li>
+              <li>Hidden MMR calculation, unofficial ELO estimates, or scraping private endpoints.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download & Setup -->
+    <section id="download" aria-labelledby="download-title">
+      <div class="wrap">
+        <div class="setup-panel" data-reveal>
+          <div>
+            <h2 id="download-title">Get started on Windows 10/11</h2>
+            <p>
+              SENTINEL AI ships as an open-source Windows desktop build (v0.1.0). Clone and build
+              locally with PyInstaller, or download packaged builds from GitHub Releases when
+              published.
+            </p>
+            <div class="hero-cta-row">
+              <a class="btn btn-primary" href="https://github.com/DulinNethmira/sentinel-ai/releases">GitHub Releases</a>
+              <a class="btn btn-secondary" href="https://github.com/DulinNethmira/sentinel-ai">Source Repository</a>
+            </div>
+            <div class="notice-box">
+              <strong>Riot API Status:</strong> Live Riot Sign On &amp; match-history sync await
+              official Riot Games Production Application Approval. Manual rank entry in Competitive
+              Profile works immediately without Riot connectivity.
+            </div>
+          </div>
+
+          <div>
+            <p><strong>Install FFmpeg on Windows (PowerShell):</strong></p>
+            <pre class="code-block"><code>winget install Gyan.FFmpeg</code></pre>
+            <p><strong>Build from source (Python 3.12+):</strong></p>
+            <pre class="code-block"><code>.\scripts\build_windows.ps1</code></pre>
+            <ul class="req-list">
+              <li>Windows 10 or Windows 11 (64-bit) with VALORANT set to Windowed Fullscreen.</li>
+              <li>Your own Google AI Studio Gemini API key (stored in Windows Credential Manager).</li>
+              <li>Optional NVIDIA GPU drivers for hardware <code>h264_nvenc</code> encoding.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section-alt" aria-labelledby="faq-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="faq-title">Common questions</h2>
+          <p>Straight answers on Vanguard safety, Riot approval, privacy, and API usage.</p>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>Is Riot account sync working right now?</summary>
+            <p>
+              Not yet. Official VALORANT API endpoints and Riot Sign On require Riot Games
+              Production Application Approval and an RSO OAuth client. The provider interface,
+              DTO parsers, server-side relay, opt-in UI, and purge controls are implemented and ready
+              for when approval is granted. Until then, manual rank entry in Competitive Profile
+              powers rank-adaptive coaching offline.
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary>Does SENTINEL AI touch VALORANT or Vanguard?</summary>
+            <p>
+              No. It captures your display using standard Windows desktop capture and saves local
+              MP4 files via FFmpeg. It never inspects game memory, injects DLLs, hooks DirectX,
+              automates input, or displays live tactical overlays during play.
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary>Are my gameplay recordings uploaded automatically?</summary>
+            <p>
+              No. Recordings stay locally in <code>%LOCALAPPDATA%\SentinelAI\recordings\</code>.
+              Media is only uploaded to Google Gemini when you explicitly select a finished
+              recording and start analysis, and you can require a confirmation dialog before every
+              upload in AI Settings.
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary>Do I need a paid Gemini API key?</summary>
+            <p>
+              Recording, library management, and local history work without any API key. AI match
+              analysis and voice feedback require your own Google AI Studio Gemini API key, which
+              you enter in AI Settings and store in Windows Credential Manager. Usage charges and
+              quotas depend on your Google AI Studio plan.
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary>Can AI analysis guarantee tournament performance?</summary>
+            <p>
+              No. SENTINEL AI is a post-match review assistant that helps spot recurring habits and
+              structure your practice. Multimodal models can misread fast micro-moments, so always
+              verify findings against the video timestamp and pair reviews with deliberate practice
+              and team scrims.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <span><strong>SENTINEL AI</strong> · Competitive Gameplay Intelligence</span>
+        <div class="footer-links">
+          <a href="privacy.html">Privacy Policy</a>
+          <a href="terms.html">Terms of Service</a>
+          <a href="https://github.com/DulinNethmira/sentinel-ai/blob/main/SECURITY.md">Security</a>
+          <a href="https://github.com/DulinNethmira/sentinel-ai/issues">Support / Issues</a>
+        </div>
+      </div>
+      <p class="footer-legal">
+        SENTINEL AI isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot
+        Games or anyone officially involved in producing or managing Riot Games properties. Riot
+        Games, VALORANT, and all associated properties are trademarks or registered trademarks of
+        Riot Games, Inc.
+      </p>
+    </div>
+  </footer>
+
+  <script src="script.js" defer></script>
+</body>
+</html>
