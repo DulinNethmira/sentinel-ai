@@ -7,7 +7,7 @@
   </p>
   <p>Turn recorded rounds into clear, evidence-based coaching.</p>
   <p>
-    <img src="https://img.shields.io/badge/release-v1.0.0-9366FF?style=for-the-badge" alt="Release v1.0.0" />
+    <img src="https://img.shields.io/badge/release-v1.0.1-9366FF?style=for-the-badge" alt="Release v1.0.1" />
     <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-6474FF?style=for-the-badge&logo=windows&logoColor=white" alt="Windows" />
     <img src="https://img.shields.io/badge/AI-Google%20Gemini-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Google Gemini" />
     <img src="https://img.shields.io/badge/interface-PySide6-41A58D?style=for-the-badge" alt="PySide6" />
@@ -15,7 +15,7 @@
   </p>
   <p>
     <a href="https://sentinel-ai-coach.github.io/"><strong>Website</strong></a> ·
-    <a href="https://github.com/DulinNethmira/sentinel-ai/releases"><strong>Download v1.0.0</strong></a> ·
+    <a href="https://github.com/DulinNethmira/sentinel-ai/releases"><strong>Download v1.0.1</strong></a> ·
     <a href="https://sentinel-ai-coach.github.io/privacy.html"><strong>Privacy</strong></a> ·
     <a href="https://sentinel-ai-coach.github.io/terms.html"><strong>Terms</strong></a>
   </p>
@@ -144,7 +144,7 @@ This table is updated as features are implemented and verified. Features are nev
 
 ## End-User Installation (Recommended)
 
-Download **`SENTINEL_AI_Setup_v1.0.0_win64.exe`** from [GitHub Releases](https://github.com/DulinNethmira/sentinel-ai/releases) and run it:
+Download **`SENTINEL_AI_Setup_v1.0.1_win64.exe`** from [GitHub Releases](https://github.com/DulinNethmira/sentinel-ai/releases) and run it:
 - Installs SENTINEL AI with Start Menu and optional Desktop shortcuts.
 - Automatically detects and installs **Microsoft Visual C++ 2015–2022 Redistributable (x64)** if missing.
 - Automatically detects and installs **FFmpeg & FFprobe** (official `gyan.dev` essentials archive into `ffmpeg\`, with `winget install Gyan.FFmpeg` fallback).

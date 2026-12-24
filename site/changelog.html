@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Changelog — SENTINEL AI v1.0.0</title>
-  <meta name="description" content="Release history and changelog for SENTINEL AI v1.0.0 Windows desktop coaching platform." />
+  <title>Changelog — SENTINEL AI v1.0.1</title>
+  <meta name="description" content="Release history and changelog for SENTINEL AI v1.0.1 Windows desktop coaching platform." />
   <link rel="canonical" href="https://sentinel-ai-coach.github.io/changelog.html" />
   <link rel="icon" href="assets/sentinel_logo.png" type="image/png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -28,7 +28,7 @@
         <a href="terms.html">Terms</a>
       </nav>
       <div class="header-actions">
-        <a class="btn btn-primary btn-sm" href="index.html#download">Download v1.0.0</a>
+        <a class="btn btn-primary btn-sm" href="index.html#download">Download v1.0.1</a>
         <button class="nav-toggle" type="button" aria-expanded="false" aria-label="Toggle menu">Menu</button>
       </div>
     </div>
@@ -36,7 +36,13 @@
 
   <main id="main" class="legal-wrap">
     <h1>Changelog</h1>
-    <p class="legal-updated">Latest stable release: v1.0.0 (December 24, 2026)</p>
+    <p class="legal-updated">Latest stable release: v1.0.1 (December 24, 2026)</p>
+
+    <h2>v1.0.1: FFmpeg Capture Compatibility Fix</h2>
+    <ul>
+      <li><strong>Fixed recording startup on latest FFmpeg builds:</strong> Resolved <code>thread_queue_size cannot be applied to input url desktop</code> by probing demuxer vs. muxer support, ordering <code>-thread_queue_size</code> strictly before <code>-f</code> when supported, omitting it on muxer-only builds, and auto-retrying without it at runtime.</li>
+      <li><strong>Clearer backend error reporting:</strong> Aggregated distinct per-backend startup reasons (<code>ddagrab</code> and <code>gdigrab</code>) instead of showing only the final fallback error.</li>
+    </ul>
 
     <h2>v1.0.0: First Public Windows Release</h2>
     <p>

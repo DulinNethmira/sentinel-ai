@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-24
+
+### Fixed
+- **FFmpeg `thread_queue_size` Compatibility Fix (RTX 4060 / Latest FFmpeg Builds):**
+  - Fixed screen recording failing to start on newer FFmpeg builds that classify `-thread_queue_size` as a muxer/output-only option (`"Option thread_queue_size ... cannot be applied to input url desktop"`).
+  - Placed `-thread_queue_size` strictly before `-f` when supported as a demuxer/input option (`_supports_input_thread_queue`), automatically omits it on muxer-only builds, and retries immediately without `-thread_queue_size` if FFmpeg rejects it at runtime.
+  - Aggregated distinct per-backend startup errors in `LocalRecorder.start()` so diagnostics report `ddagrab` failures alongside `gdigrab` fallbacks instead of hiding the primary error.
+
 ## [1.0.0] - 2026-12-24
 
 ### Added

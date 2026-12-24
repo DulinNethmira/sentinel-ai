@@ -33,6 +33,7 @@ logger = logging.getLogger("sentinel_ai.recording.recorder")
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 _BELOW_NORMAL_PRIORITY = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
 _CAPTURE_FLAGS = _NO_WINDOW | _BELOW_NORMAL_PRIORITY
+_INPUT_THREAD_QUEUE_CACHE: dict[str, bool] = {}
 
 QUALITY_PRESET_SPECS: dict[QualityPresetName, dict[str, object]] = {
     "performance": {
@@ -339,6 +340,41 @@ def recover_partial_mp4(
     return probe_video_metadata(final_path, ffprobe_path=ffprobe_bin)
 
 
+def _supports_input_thread_queue(ffmpeg_bin: str) -> bool:
+    """Return True only if this FFmpeg build supports -thread_queue_size as an input option.
+
+    Newer FFmpeg builds report ``thread_queue_size`` as a muxer/output-only option
+    ("queued packets per stream on the muxer") and abort when passed before ``-i``.
+    """
+    cached = _INPUT_THREAD_QUEUE_CACHE.get(ffmpeg_bin)
+    if cached is not None:
+        return cached
+    supported = False
+    try:
+        proc = subprocess.run(
+            [ffmpeg_bin, "-hide_banner", "-h", "long"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            creationflags=_NO_WINDOW,
+        )
+        out = (proc.stdout or "") + "\n" + (proc.stderr or "")
+        for line in out.splitlines():
+            low = line.lower()
+            if "-thread_queue_size" in low:
+                if "demuxer" in low:
+                    supported = True
+                    break
+                if "muxer" in low:
+                    supported = False
+                    break
+    except Exception as exc:
+        logger.debug("Could not probe FFmpeg -thread_queue_size mode: %s", exc)
+        supported = False
+    _INPUT_THREAD_QUEUE_CACHE[ffmpeg_bin] = supported
+    return supported
+
+
 class LocalRecorder:
     """Manages local FFmpeg + WASAPI desktop recording with crash recovery."""
 
@@ -487,76 +523,90 @@ class LocalRecorder:
             self._stderr_tail.clear()
             self._capture_error_count = 0
 
-        last_err = ""
+        use_tqs = _supports_input_thread_queue(ffmpeg_bin)
+        attempt_errors: list[str] = []
         for backend, zero_copy in candidate_attempts:
-            cmd = self._build_ffmpeg_command(
-                ffmpeg_bin=ffmpeg_bin,
-                backend=backend,
-                source=source,
-                fps=fps,
-                target_w=target_w,
-                target_h=target_h,
-                quality_preset=quality_preset,
-                bitrate_kbps=effective_bitrate,
-                encoder=encoder,
-                capture_microphone=capture_microphone,
-                audio_input_device=audio_input_device,
-                output_path=video_part_path,
-                zero_copy=zero_copy,
-            )
-            logger.info(
-                "Starting FFmpeg capture (%s zero_copy=%s / %s @ %skbps): %s",
-                backend,
-                zero_copy,
-                encoder,
-                effective_bitrate,
-                output_path.name,
-            )
-            proc = subprocess.Popen(
-                cmd,
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                creationflags=_CAPTURE_FLAGS,
-            )
-            time.sleep(0.45)
-            if proc.poll() is None:
-                info = ActiveCaptureInfo(
-                    session_id=session_id,
-                    title=title,
-                    output_path=output_path,
-                    video_part_path=video_part_path,
-                    audio_part_path=audio_part_path if audio_active else None,
+            tqs_variants = [True, False] if use_tqs else [False]
+            for with_tqs in tqs_variants:
+                cmd = self._build_ffmpeg_command(
+                    ffmpeg_bin=ffmpeg_bin,
+                    backend=backend,
                     source=source,
                     fps=fps,
-                    target_width=target_w,
-                    target_height=target_h,
-                    encoder=encoder,
-                    capture_backend=backend,
+                    target_w=target_w,
+                    target_h=target_h,
+                    quality_preset=quality_preset,
                     bitrate_kbps=effective_bitrate,
-                    started_at=datetime.now(UTC),
-                    started_monotonic=time.monotonic(),
-                    desktop_audio_active=audio_active,
-                    audio_warning=audio_warning,
+                    encoder=encoder,
+                    capture_microphone=capture_microphone,
+                    audio_input_device=audio_input_device,
+                    output_path=video_part_path,
+                    zero_copy=zero_copy,
+                    use_input_thread_queue=with_tqs,
                 )
-                self._process = proc
-                self._active_info = info
-                self._ffmpeg_bin = ffmpeg_bin
-                self._start_pipe_drainers(proc)
-                return info
+                logger.info(
+                    "Starting FFmpeg capture (%s zero_copy=%s tqs=%s / %s @ %skbps): %s",
+                    backend,
+                    zero_copy,
+                    with_tqs,
+                    encoder,
+                    effective_bitrate,
+                    output_path.name,
+                )
+                proc = subprocess.Popen(
+                    cmd,
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    creationflags=_CAPTURE_FLAGS,
+                )
+                time.sleep(0.45)
+                if proc.poll() is None:
+                    info = ActiveCaptureInfo(
+                        session_id=session_id,
+                        title=title,
+                        output_path=output_path,
+                        video_part_path=video_part_path,
+                        audio_part_path=audio_part_path if audio_active else None,
+                        source=source,
+                        fps=fps,
+                        target_width=target_w,
+                        target_height=target_h,
+                        encoder=encoder,
+                        capture_backend=backend,
+                        bitrate_kbps=effective_bitrate,
+                        started_at=datetime.now(UTC),
+                        started_monotonic=time.monotonic(),
+                        desktop_audio_active=audio_active,
+                        audio_warning=audio_warning,
+                    )
+                    self._process = proc
+                    self._active_info = info
+                    self._ffmpeg_bin = ffmpeg_bin
+                    self._start_pipe_drainers(proc)
+                    return info
 
-            stderr_bytes = proc.stderr.read() if proc.stderr else b""
-            last_err = stderr_bytes.decode("utf-8", errors="replace").strip()[-350:]
-            logger.warning(
-                "Capture backend %s (zero_copy=%s) exited early: %s", backend, zero_copy, last_err
-            )
+                stderr_bytes = proc.stderr.read() if proc.stderr else b""
+                err_text = stderr_bytes.decode("utf-8", errors="replace").strip()[-350:]
+                label = f"{backend}(zc)" if zero_copy else backend
+                logger.warning(
+                    "Capture backend %s (tqs=%s) exited early: %s", label, with_tqs, err_text
+                )
+                if with_tqs and "thread_queue_size" in err_text.lower():
+                    _INPUT_THREAD_QUEUE_CACHE[ffmpeg_bin] = False
+                    use_tqs = False
+                    continue
+                if err_text:
+                    attempt_errors.append(f"{label}: {err_text}")
+                break
 
         if audio_active:
             self._loopback.stop()
             audio_part_path.unlink(missing_ok=True)
         video_part_path.unlink(missing_ok=True)
+        summary = " | ".join(attempt_errors[-2:]) if attempt_errors else "backend startup failed"
         raise RecordingError(
-            f"Unable to start screen capture ({last_err or 'backend startup failed'}). "
+            f"Unable to start screen capture ({summary}). "
             "Ensure VALORANT is in Windowed Fullscreen and the selected source is visible."
         )
 
@@ -719,9 +769,11 @@ class LocalRecorder:
         audio_input_device: str | None,
         output_path: Path,
         zero_copy: bool = True,
+        use_input_thread_queue: bool = True,
     ) -> list[str]:
         spec = QUALITY_PRESET_SPECS[quality_preset]
         queue_size = str(spec.get("thread_queue_size", 24))
+        tqs_args = ["-thread_queue_size", queue_size] if use_input_thread_queue else []
         needs_scale = target_w != source.width or target_h != source.height
         use_zero_copy_d3d11 = (
             zero_copy
@@ -745,10 +797,9 @@ class LocalRecorder:
         if backend == "ddagrab":
             cmd.extend(
                 [
+                    *tqs_args,
                     "-f",
                     "lavfi",
-                    "-thread_queue_size",
-                    queue_size,
                     "-i",
                     f"ddagrab=output_idx={source.adapter_index}:framerate={fps}:draw_mouse=1",
                 ]
@@ -768,10 +819,9 @@ class LocalRecorder:
             win_title = source.id.removeprefix("window:")
             cmd.extend(
                 [
+                    *tqs_args,
                     "-f",
                     "gdigrab",
-                    "-thread_queue_size",
-                    queue_size,
                     "-framerate",
                     str(fps),
                     "-draw_mouse",
@@ -789,10 +839,9 @@ class LocalRecorder:
         else:
             cmd.extend(
                 [
+                    *tqs_args,
                     "-f",
                     "gdigrab",
-                    "-thread_queue_size",
-                    queue_size,
                     "-framerate",
                     str(fps),
                     "-offset_x",
@@ -818,10 +867,9 @@ class LocalRecorder:
         if capture_microphone and audio_input_device:
             cmd.extend(
                 [
+                    *tqs_args,
                     "-f",
                     "dshow",
-                    "-thread_queue_size",
-                    queue_size,
                     "-i",
                     f"audio={audio_input_device}",
                 ]
